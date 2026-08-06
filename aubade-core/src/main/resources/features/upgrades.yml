@@ -1,6 +1,9 @@
 # 岛屿升级配置
+# currency: AXS 宿主 config.yml 中 currencies 节定义的货币 ID
+#           默认 "money"（对应 Vault 经济）；也可设为 playerpoints/xconomy 等货币 ID
 
 protection_range:
+  currency: money
   max-level: 10
   base-cost: 5000
   cost-multiplier: 2.0
@@ -8,6 +11,7 @@ protection_range:
   value-increment: 10
 
 member_limit:
+  currency: money
   max-level: 5
   base-cost: 3000
   cost-multiplier: 1.8

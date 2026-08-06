@@ -1,19 +1,18 @@
 package xuanmo.aubade.core.features.upgrades.command;
 
+import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
-import net.milkbowl.vault.economy.Economy;
-import net.milkbowl.vault.economy.EconomyResponse;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.RegisteredServiceProvider;
 import xuanmo.arcartxsuite.api.aubade.command.CompositeCommand;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.arcartxsuite.api.aubade.permission.Permission;
+import xuanmo.arcartxsuite.api.currency.CurrencyBridgeAPI;
+import xuanmo.arcartxsuite.api.currency.CurrencyTransactionResult;
 import xuanmo.aubade.core.features.upgrades.UpgradesAddon;
 
 /**
@@ -73,24 +72,32 @@ public class UpgradeCommand extends CompositeCommand {
       return true;
     }
 
-    Economy economy = getEconomy();
-    if (economy == null) {
-      player.sendMessage("§c经济系统不可用。");
+    String currencyId = cfg.currencyId();
+    CurrencyBridgeAPI currencyManager = addon.getCore().currencyManager();
+    if (currencyManager == null) {
+      player.sendMessage("§c经济系统不可用（AXS 货币桥接未注入）。");
       return true;
     }
-    if (economy.getBalance(player) < cost) {
+    CurrencyBridgeAPI.CurrencyBridge bridge = currencyManager.bridge(currencyId);
+    if (bridge == null || !bridge.available()) {
+      player.sendMessage("§c经济系统不可用：货币 §e" + currencyId + " §c未配置或桥接失败。");
+      return true;
+    }
+
+    BigDecimal costDecimal = BigDecimal.valueOf(cost);
+    if (bridge.balance(player).compareTo(costDecimal) < 0) {
       player.sendMessage("§c你的余额不足，升级需要 §e" + formatMoney(cost) + " §c。");
       return true;
     }
 
-    EconomyResponse withdraw = economy.withdrawPlayer(player, cost);
-    if (!withdraw.transactionSuccess()) {
-      player.sendMessage("§c扣费失败：" + withdraw.errorMessage);
+    CurrencyTransactionResult withdraw = bridge.withdraw(player, costDecimal);
+    if (!withdraw.success()) {
+      player.sendMessage("§c扣费失败：" + withdraw.message());
       return true;
     }
 
     if (!addon.upgrade(island.getUniqueId(), upgradeKey)) {
-      economy.depositPlayer(player, cost);
+      bridge.deposit(player, costDecimal);
       player.sendMessage("§c升级失败，请稍后重试。");
       return true;
     }
@@ -134,11 +141,6 @@ public class UpgradeCommand extends CompositeCommand {
           + " §7下一级花费：" + costText);
     }
     player.sendMessage("§7使用 §e/island upgrade <type> §7执行升级。");
-  }
-
-  private Economy getEconomy() {
-    RegisteredServiceProvider<Economy> provider = Bukkit.getServicesManager().getRegistration(Economy.class);
-    return provider != null ? provider.getProvider() : null;
   }
 
   private String formatMoney(double value) {

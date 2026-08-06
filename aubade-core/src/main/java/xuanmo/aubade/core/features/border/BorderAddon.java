@@ -15,6 +15,7 @@ import xuanmo.arcartxsuite.api.aubade.addon.AddonDescriptor;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.features.AbstractFeatureAddon;
+import xuanmo.aubade.core.util.VersionAdapter;
 
 /**
  * 岛屿边界功能组件。
@@ -63,8 +64,7 @@ public class BorderAddon extends AbstractFeatureAddon {
     super.onDisable();
     // 清除所有玩家的世界边界
     for (Player player : Bukkit.getOnlinePlayers()) {
-      WorldBorder wb = player.getWorld().getWorldBorder();
-      player.setWorldBorder(null);
+      VersionAdapter.clearPlayerWorldBorder(player);
     }
     core.getLogger().info("[Border] 岛屿边界组件已禁用。");
   }
@@ -96,38 +96,41 @@ public class BorderAddon extends AbstractFeatureAddon {
    */
   public void applyBorder(Player player) {
     if (!showBorder) {
-      player.setWorldBorder(null);
+      VersionAdapter.clearPlayerWorldBorder(player);
       return;
     }
 
     Optional<Island> opt = getIslandManager().getIslandByOwner(player.getUniqueId());
     if (opt.isEmpty()) {
-      player.setWorldBorder(null);
+      VersionAdapter.clearPlayerWorldBorder(player);
       return;
     }
 
     Island island = opt.get();
     if (island.getCenter() == null || island.getWorld() == null) {
-      player.setWorldBorder(null);
+      VersionAdapter.clearPlayerWorldBorder(player);
       return;
     }
 
     if (!player.getWorld().equals(island.getWorld())) {
-      player.setWorldBorder(null);
+      VersionAdapter.clearPlayerWorldBorder(player);
       return;
     }
 
     int size = getBorderSize(island) * 2;
     Location center = island.getCenter();
 
-    WorldBorder border = Bukkit.createWorldBorder();
+    WorldBorder border = VersionAdapter.createWorldBorder();
+    if (border == null) {
+      return;
+    }
     border.setCenter(center);
     border.setSize(size);
     border.setDamageAmount(0);
     border.setDamageBuffer(0);
     border.setWarningDistance(5);
     border.setWarningTime(0);
-    player.setWorldBorder(border);
+    VersionAdapter.setPlayerWorldBorder(player, border);
   }
 
   /**

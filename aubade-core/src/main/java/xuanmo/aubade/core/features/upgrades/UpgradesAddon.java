@@ -78,7 +78,8 @@ public class UpgradesAddon extends AbstractExtensionAddon {
     double costMultiplier = config.getDouble(key + ".cost-multiplier", 1.5);
     int baseValue = config.getInt(key + ".base-value", 50);
     int valueIncrement = config.getInt(key + ".value-increment", 10);
-    upgradeConfigs.put(key, new UpgradeConfig(maxLevel, baseCost, costMultiplier, baseValue, valueIncrement));
+    String currencyId = config.getString(key + ".currency", "money");
+    upgradeConfigs.put(key, new UpgradeConfig(maxLevel, baseCost, costMultiplier, baseValue, valueIncrement, currencyId));
   }
 
   public int getLevel(UUID islandId, String upgradeKey) {
@@ -221,7 +222,7 @@ public class UpgradesAddon extends AbstractExtensionAddon {
     }
   }
 
-  public record UpgradeConfig(int maxLevel, double baseCost, double costMultiplier, int baseValue, int valueIncrement) {
+  public record UpgradeConfig(int maxLevel, double baseCost, double costMultiplier, int baseValue, int valueIncrement, String currencyId) {
   }
 }
 

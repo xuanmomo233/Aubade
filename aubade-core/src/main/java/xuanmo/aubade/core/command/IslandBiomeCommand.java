@@ -54,10 +54,8 @@ public class IslandBiomeCommand extends CompositeCommand {
       return true;
     }
 
-    Biome biome;
-    try {
-      biome = Biome.valueOf(biomeKey.toUpperCase(Locale.ROOT));
-    } catch (IllegalArgumentException e) {
+    Biome biome = xuanmo.aubade.core.util.VersionAdapter.matchBiome(biomeKey);
+    if (biome == null) {
       player.sendMessage("§c无效的生物群系: §e" + biomeKey);
       sendUsage(player, addon);
       return true;

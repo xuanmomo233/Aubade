@@ -19,7 +19,7 @@
 - 声明式钩子：`configFileName()`(自动导出到 data/<id>/config.yml)、`messagesFileName()`、`uiResourceMappings()`、`createListeners()`、`commandBindings()`、`createPlaceholderExpansion()`。
 - `registerCapability(Class,impl)` / `getCapability(Class)` 跨模块通信；`ModuleCommandHandler` 提供 `/axs <id>` 子命令。
 - `module.yml`：`id / name / version / main / api-version / depends / softdepends / external-depends / external-softdepends`。
-- 构建：`id("java")`，`compileOnly` axs-api(+axs-core)+spigot/paper-api+annotations+HikariCP+placeholderapi；`tasks.jar { archiveBaseName=... }`。开源仓无需 AXS 的 `ProtectYamlResourcesTask`（明文 yml 即可）。
+- 构建：`id("java")`，`compileOnly` axs-api(+axs-core)+spigot/paper-api+annotations+HikariCP+placeholderapi；`tasks.jar { archiveBaseName=... }`。
 
 ## 2. 现状（ArcartX-Aubade 已有 ~120 文件）
 - `aubade-api`：早期规划中的仓内契约接口；当前已迁到 `ArcartXSuite/axs-api`。

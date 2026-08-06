@@ -23,35 +23,34 @@
 **参考蓝图**：[→ 01 项目定位与架构总览](aubade-01-overview-d32eb4.md#3-工程结构)  
 **产出**：可编译的工程骨架
 
-| 序号 | 任务 | 说明 | 优先级 | 依赖 |
-|---|---|---|---|---|
-| 1.1.1 | 创建根项目目录 `ArcartX-Aubade/` | 初始化 Git 仓库 | P0 | 无 |
-| 1.1.2 | 编写 `settings.gradle.kts` | 包含 `aubade-api`, `aubade-core` 及所有游戏/功能/扩展模块 | P0 | 1.1.1 |
-| 1.1.3 | 编写根 `build.gradle.kts` | Kotlin DSL，配置 shadow 插件、仓库、版本号 | P0 | 1.1.2 |
-| 1.1.4 | 创建 `buildSrc/` 自定义任务 | `ProtectYamlResourcesTask.kt`（YAML 资源保护） | P1 | 1.1.2 |
-| 1.1.5 | 创建 `aubade-api` 模块 | 空包结构，配置 `build.gradle.kts`（只发布到 Maven，不 shadow） | P0 | 1.1.2 |
-| 1.1.6 | 创建 `aubade-core` 模块 | 配置 `build.gradle.kts`（shadow + 软依赖 ArcartX/AXS/Vault/PAPI/Redis） | P0 | 1.1.2 |
-| 1.1.7 | 创建各组件空模块 | `aubade-game-skyblock` 到 `aubade-ext-chat`，每个模块 `build.gradle.kts` 只依赖 `aubade-api` 和 `paper-api` | P1 | 1.1.5 |
-| 1.1.8 | 根项目 `./gradlew build` 验证 | 所有模块编译通过 | P0 | 1.1.7 |
+| 序号　| 任务　　　　　　　　　　　　　　 | 说明　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| 优先级 | 依赖　|
+| -------| ----------------------------------| -------------------------------------------------------------------------------------------------------------| --------| -------|
+| 1.1.1 | 创建根项目目录 `ArcartX-Aubade/` | 初始化 Git 仓库　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　 | P0　　 | 无　　|
+| 1.1.2 | 编写 `settings.gradle.kts`　　　 | 包含 `aubade-api`, `aubade-core` 及所有游戏/功能/扩展模块　　　　　　　　　　　　　　　　　　　　　　　　　 | P0　　 | 1.1.1 |
+| 1.1.3 | 编写根 `build.gradle.kts`　　　　| Kotlin DSL，配置 shadow 插件、仓库、版本号　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| P0　　 | 1.1.2 |
+| 1.1.4 | 创建 `aubade-api` 模块　　　　　 | 空包结构，配置 `build.gradle.kts`（只发布到 Maven，不 shadow）　　　　　　　　　　　　　　　　　　　　　　　| P0　　 | 1.1.2 |
+| 1.1.5 | 创建 `aubade-core` 模块　　　　　| 配置 `build.gradle.kts`（shadow + 软依赖 ArcartX/AXS/Vault/PAPI/Redis）　　　　　　　　　　　　　　　　　　 | P0　　 | 1.1.2 |
+| 1.1.6 | 创建各组件空模块　　　　　　　　 | `aubade-game-skyblock` 到 `aubade-ext-chat`，每个模块 `build.gradle.kts` 只依赖 `aubade-api` 和 `paper-api` | P1　　 | 1.1.5 |
+| 1.1.7 | 根项目 `./gradlew build` 验证　　| 所有模块编译通过　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| P0　　 | 1.1.7 |
 
 ### 1.2 aubade-api 接口设计
 
 **参考蓝图**：[→ 01 项目定位与架构总览](aubade-01-overview-d32eb4.md#3-工程结构) / [→ 03 核心数据模型](aubade-03-datamodel-d32eb4.md#1-核心数据对象)  
 **产出**：`aubade-api` 模块所有接口定义，通过编译
 
-| 序号 | 任务 | 说明 | 优先级 | 依赖 |
-|---|---|---|---|---|
-| 1.2.1 | `addon/` 包：SkyAddon, GameModeAddon, FeatureAddon, AddonDescriptor, AddonClassLoader | 组件生命周期接口 | P0 | 1.1.5 |
-| 1.2.2 | `island/` 包：Island, IslandManager, IslandPermission, Role, IslandMember, CoopPlayer | 岛屿数据与权限模型 | P0 | 1.2.1 |
-| 1.2.3 | `player/` 包：SkyPlayer, PlayerManager | 玩家数据模型 | P0 | 1.2.2 |
-| 1.2.4 | `world/` 包：WorldSettings, GameWorld, ChunkGeneratorFactory | 世界配置接口 | P0 | 1.2.1 |
-| 1.2.5 | `storage/` 包：Repository, StorageDescriptor, DataObject | 持久层接口 | P0 | 1.2.2 |
-| 1.2.6 | `ui/` 包：UiBridge, PacketPayloadBuilder | UI 桥接抽象 | P0 | 1.2.1 |
-| 1.2.7 | `event/` 包：IslandEvent 及子事件 | 事件体系 | P0 | 1.2.2 |
-| 1.2.8 | `command/` 包：CompositeCommand | 命令基类 | P0 | 1.2.1 |
-| 1.2.9 | `permission/` 包：Permission | 权限常量 | P0 | 1.2.2 |
-| 1.2.10 | `config/` 包：ConfigComment, ConfigEntry | 配置注解 | P1 | 1.2.1 |
-| 1.2.11 | API 模块编译验证 | `./gradlew :aubade-api:build` | P0 | 1.2.10 |
+| 序号　 | 任务　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| 说明　　　　　　　　　　　　　| 优先级 | 依赖　 |
+| --------| ---------------------------------------------------------------------------------------| -------------------------------| --------| --------|
+| 1.2.1　| `addon/` 包：SkyAddon, GameModeAddon, FeatureAddon, AddonDescriptor, AddonClassLoader | 组件生命周期接口　　　　　　　| P0　　 | 1.1.5　|
+| 1.2.2　| `island/` 包：Island, IslandManager, IslandPermission, Role, IslandMember, CoopPlayer | 岛屿数据与权限模型　　　　　　| P0　　 | 1.2.1　|
+| 1.2.3　| `player/` 包：SkyPlayer, PlayerManager　　　　　　　　　　　　　　　　　　　　　　　　| 玩家数据模型　　　　　　　　　| P0　　 | 1.2.2　|
+| 1.2.4　| `world/` 包：WorldSettings, GameWorld, ChunkGeneratorFactory　　　　　　　　　　　　　| 世界配置接口　　　　　　　　　| P0　　 | 1.2.1　|
+| 1.2.5　| `storage/` 包：Repository, StorageDescriptor, DataObject　　　　　　　　　　　　　　　| 持久层接口　　　　　　　　　　| P0　　 | 1.2.2　|
+| 1.2.6　| `ui/` 包：UiBridge, PacketPayloadBuilder　　　　　　　　　　　　　　　　　　　　　　　| UI 桥接抽象　　　　　　　　　 | P0　　 | 1.2.1　|
+| 1.2.7　| `event/` 包：IslandEvent 及子事件　　　　　　　　　　　　　　　　　　　　　　　　　　 | 事件体系　　　　　　　　　　　| P0　　 | 1.2.2　|
+| 1.2.8　| `command/` 包：CompositeCommand　　　　　　　　　　　　　　　　　　　　　　　　　　　 | 命令基类　　　　　　　　　　　| P0　　 | 1.2.1　|
+| 1.2.9　| `permission/` 包：Permission　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| 权限常量　　　　　　　　　　　| P0　　 | 1.2.2　|
+| 1.2.10 | `config/` 包：ConfigComment, ConfigEntry　　　　　　　　　　　　　　　　　　　　　　　| 配置注解　　　　　　　　　　　| P1　　 | 1.2.1　|
+| 1.2.11 | API 模块编译验证　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　　| `./gradlew :aubade-api:build` | P0　　 | 1.2.10 |
 
 ### 1.3 aubade-core 基础骨架
 

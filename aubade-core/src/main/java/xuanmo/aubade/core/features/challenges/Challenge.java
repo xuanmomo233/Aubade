@@ -2,6 +2,7 @@ package xuanmo.aubade.core.features.challenges;
 
 import java.util.List;
 import java.util.Map;
+import xuanmo.aubade.core.integration.IconDefinition;
 
 /**
  * 挑战定义。
@@ -17,11 +18,11 @@ public class Challenge {
   private final boolean repeatable;
   private final int maxRepeats;
   private final List<String> requiredChallenges; // 前置挑战ID
-  private final String icon; // itemJson 或 material 名称
+  private final IconDefinition icon;
 
   public Challenge(String id, String name, String description, ChallengeType type,
       Map<String, Integer> requirements, List<Reward> rewards, boolean repeatable,
-      int maxRepeats, List<String> requiredChallenges, String icon) {
+      int maxRepeats, List<String> requiredChallenges, IconDefinition icon) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -70,7 +71,7 @@ public class Challenge {
     return requiredChallenges;
   }
 
-  public String getIcon() {
+  public IconDefinition getIcon() {
     return icon;
   }
 }

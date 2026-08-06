@@ -77,10 +77,8 @@ public class BiomesAddon extends AbstractFeatureAddon {
   }
 
   public boolean changeBiomeSync(Island island, String biomeKey) {
-    Biome target;
-    try {
-      target = Biome.valueOf(biomeKey.toUpperCase());
-    } catch (IllegalArgumentException e) {
+    Biome target = xuanmo.aubade.core.util.VersionAdapter.matchBiome(biomeKey);
+    if (target == null) {
       core.getLogger().warning("[Biomes] 未知生物群系: " + biomeKey);
       return false;
     }

@@ -60,7 +60,7 @@ public final class AubadeModule extends AbstractAXSModule implements ModuleComma
         .name("Aubade")
         .version("1.0.0")
         .mainClass(getClass().getName())
-        .externalSoftDepends(List.of("PlaceholderAPI", "Vault"))
+        .externalSoftDepends(List.of("PlaceholderAPI"))
         .build();
   }
 
@@ -94,7 +94,8 @@ public final class AubadeModule extends AbstractAXSModule implements ModuleComma
   @Override
   protected void startService() throws Exception {
     JavaPlugin plugin = this.plugin;
-    this.core = new AubadeCore(plugin, dataFolder, getClass().getClassLoader(), packetBridge);
+    this.core = new AubadeCore(plugin, dataFolder, getClass().getClassLoader(), packetBridge,
+        currencyManager, itemStackBridge, itemSourceRegistry);
     AubadeCore.set(core);
     core.coreConfig(coreConfig);
     this.islandSyncService = createIslandSyncService();

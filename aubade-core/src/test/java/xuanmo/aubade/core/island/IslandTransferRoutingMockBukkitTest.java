@@ -65,7 +65,7 @@ class IslandTransferRoutingMockBukkitTest {
     server = MockBukkit.mock();
     JavaPlugin plugin = MockBukkit.createMockPlugin();
     new WorldMock(Material.BEDROCK, 3);
-    core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), dummyPacketBridge());
+    core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), dummyPacketBridge(), null, null, null);
     CoreConfig config = new CoreConfig(tempDir.resolve("config.yml").toFile(), plugin.getLogger());
     config.load();
     core.coreConfig(config);

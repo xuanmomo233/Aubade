@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 import org.bukkit.Material;
+import xuanmo.aubade.core.integration.IconDefinition;
 
 /**
  * 蓝图 JSON 解析器。
@@ -29,10 +30,7 @@ public class BlueprintParser {
       String id = root.has("id") ? root.get("id").getAsString() : file.getName().replace(".json", "");
       String name = root.has("name") ? root.get("name").getAsString() : id;
       String description = root.has("description") ? root.get("description").getAsString() : "";
-      Material icon = Material.matchMaterial(root.has("icon") ? root.get("icon").getAsString() : "GRASS_BLOCK");
-      if (icon == null) {
-        icon = Material.GRASS_BLOCK;
-      }
+      IconDefinition icon = IconDefinition.parse(root.has("icon") ? root.get("icon").getAsString() : "GRASS_BLOCK");
 
       List<Blueprint.BlockEntry> blocks = new ArrayList<>();
       if (root.has("blocks")) {
@@ -83,7 +81,7 @@ public class BlueprintParser {
     // 箱子
     blocks.add(new Blueprint.BlockEntry(1, 1, 0, Material.CHEST));
 
-    return new Blueprint("default", "经典空岛", "一棵树和一个箱子的经典开局", Material.GRASS_BLOCK, blocks);
+    return new Blueprint("default", "经典空岛", "一棵树和一个箱子的经典开局", IconDefinition.of(Material.GRASS_BLOCK), blocks);
   }
 }
 

@@ -24,7 +24,7 @@ class CommandManagerMockBukkitTest {
   void setUp(@TempDir Path tempDir) {
     server = MockBukkit.mock();
     JavaPlugin plugin = MockBukkit.createMockPlugin();
-    AubadeCore core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), null);
+    AubadeCore core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = new CoreConfig(tempDir.resolve("config.yml").toFile(), plugin.getLogger());
     config.load();
     core.coreConfig(config);

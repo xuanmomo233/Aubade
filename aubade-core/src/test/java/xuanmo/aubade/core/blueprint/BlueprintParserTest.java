@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import xuanmo.aubade.core.integration.IconDefinition;
 
 class BlueprintParserTest {
 
@@ -35,7 +36,8 @@ class BlueprintParserTest {
     assertEquals("custom", blueprint.getId());
     assertEquals("自定义蓝图", blueprint.getName());
     assertEquals("测试蓝图", blueprint.getDescription());
-    assertEquals(Material.DIAMOND_BLOCK, blueprint.getIcon());
+    assertEquals(IconDefinition.Source.MATERIAL, blueprint.getIcon().source());
+    assertEquals(Material.DIAMOND_BLOCK, blueprint.getIcon().material());
     assertEquals(2, blueprint.getBlocks().size());
     assertEquals(Material.STONE, blueprint.getBlocks().get(0).material());
   }

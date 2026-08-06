@@ -11,6 +11,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
+import xuanmo.aubade.core.integration.IconDefinition;
 
 /**
  * 蓝图注册表。
@@ -107,10 +108,7 @@ public class BlueprintRegistry {
     String id = config.getString("id", file.getName().replaceAll("\\.(yml|yaml)$", ""));
     String displayName = config.getString("name", id);
     String description = config.getString("description", "");
-    Material icon = Material.matchMaterial(config.getString("icon", "GRASS_BLOCK"));
-    if (icon == null) {
-      icon = Material.GRASS_BLOCK;
-    }
+    IconDefinition icon = IconDefinition.parse(config.getString("icon", "GRASS_BLOCK"));
 
     List<Blueprint.BlockEntry> blocks = new ArrayList<>();
     List<Map<?, ?>> blockList = config.getMapList("blocks");

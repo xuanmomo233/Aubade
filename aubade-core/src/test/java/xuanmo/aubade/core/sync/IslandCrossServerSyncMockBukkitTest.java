@@ -131,7 +131,7 @@ class IslandCrossServerSyncMockBukkitTest {
   private NodeContext createNode(String nodeId) throws Exception {
     Path nodeDir = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir")).resolve("aubade-sync-" + nodeId));
     JavaPlugin plugin = MockBukkit.createMockPlugin();
-    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null);
+    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = createConfig(nodeDir, true);
     core.coreConfig(config);
     IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(200), sharedRepository);
@@ -146,7 +146,7 @@ class IslandCrossServerSyncMockBukkitTest {
   private NodeContext createDisabledNode(String nodeId) throws Exception {
     Path nodeDir = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir")).resolve("aubade-sync-disabled-" + nodeId));
     JavaPlugin plugin = MockBukkit.createMockPlugin();
-    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null);
+    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = createConfig(nodeDir, false);
     core.coreConfig(config);
     IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(200), sharedRepository);

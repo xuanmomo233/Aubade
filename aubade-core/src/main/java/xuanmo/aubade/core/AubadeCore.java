@@ -18,7 +18,10 @@ import xuanmo.aubade.core.storage.StorageManager;
 import xuanmo.aubade.core.sync.IslandSyncService;
 import xuanmo.aubade.core.ui.UiManager;
 import xuanmo.aubade.core.world.WorldManagerImpl;
+import xuanmo.arcartxsuite.api.bridge.ItemBridgeAPI;
 import xuanmo.arcartxsuite.api.bridge.PacketBridgeAPI;
+import xuanmo.arcartxsuite.api.currency.CurrencyBridgeAPI;
+import xuanmo.arcartxsuite.api.item.ItemSourceRegistry;
 
 public final class AubadeCore {
 
@@ -29,6 +32,9 @@ public final class AubadeCore {
   private final File dataFolder;
   private final ClassLoader resourceLoader;
   private final @Nullable PacketBridgeAPI packetBridge;
+  private final @Nullable CurrencyBridgeAPI currencyManager;
+  private final @Nullable ItemBridgeAPI itemStackBridge;
+  private final @Nullable ItemSourceRegistry itemSourceRegistry;
 
   private CoreLifecycleManager lifecycleManager;
   private CoreConfig coreConfig;
@@ -41,12 +47,17 @@ public final class AubadeCore {
   private UiManager uiManager;
   private @Nullable IslandSyncService islandSyncService;
 
-  public AubadeCore(JavaPlugin plugin, File dataFolder, ClassLoader resourceLoader, @Nullable PacketBridgeAPI packetBridge) {
+  public AubadeCore(JavaPlugin plugin, File dataFolder, ClassLoader resourceLoader,
+      @Nullable PacketBridgeAPI packetBridge, @Nullable CurrencyBridgeAPI currencyManager,
+      @Nullable ItemBridgeAPI itemStackBridge, @Nullable ItemSourceRegistry itemSourceRegistry) {
     this.plugin = plugin;
     this.logger = plugin.getLogger();
     this.dataFolder = dataFolder;
     this.resourceLoader = resourceLoader;
     this.packetBridge = packetBridge;
+    this.currencyManager = currencyManager;
+    this.itemStackBridge = itemStackBridge;
+    this.itemSourceRegistry = itemSourceRegistry;
   }
 
   public static AubadeCore get() {
@@ -74,6 +85,18 @@ public final class AubadeCore {
 
   public @Nullable PacketBridgeAPI packetBridge() {
     return packetBridge;
+  }
+
+  public @Nullable CurrencyBridgeAPI currencyManager() {
+    return currencyManager;
+  }
+
+  public @Nullable ItemBridgeAPI itemStackBridge() {
+    return itemStackBridge;
+  }
+
+  public @Nullable ItemSourceRegistry itemSourceRegistry() {
+    return itemSourceRegistry;
   }
 
   public CoreLifecycleManager lifecycleManager() {

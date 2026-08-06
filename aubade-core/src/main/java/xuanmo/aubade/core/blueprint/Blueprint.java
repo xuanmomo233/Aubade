@@ -2,6 +2,7 @@ package xuanmo.aubade.core.blueprint;
 
 import java.util.List;
 import org.bukkit.Material;
+import xuanmo.aubade.core.integration.IconDefinition;
 
 /**
  * 岛屿蓝图。
@@ -12,10 +13,10 @@ public class Blueprint {
   private final String id;
   private final String name;
   private final String description;
-  private final Material icon;
+  private final IconDefinition icon;
   private final List<BlockEntry> blocks;
 
-  public Blueprint(String id, String name, String description, Material icon, List<BlockEntry> blocks) {
+  public Blueprint(String id, String name, String description, IconDefinition icon, List<BlockEntry> blocks) {
     this.id = id;
     this.name = name;
     this.description = description;
@@ -35,7 +36,7 @@ public class Blueprint {
     return description;
   }
 
-  public Material getIcon() {
+  public IconDefinition getIcon() {
     return icon;
   }
 
