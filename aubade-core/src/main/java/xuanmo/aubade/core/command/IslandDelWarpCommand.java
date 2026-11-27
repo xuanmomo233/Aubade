@@ -13,7 +13,7 @@ import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.warp.IslandWarpHelper;
 
 /**
- * /island delwarp <名称> — 删除岛屿传送点。
+ * /aubade delwarp <名称> — 删除岛屿传送点。
  */
 public class IslandDelWarpCommand extends CompositeCommand {
 
@@ -31,7 +31,7 @@ public class IslandDelWarpCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c请指定要删除的传送点名称。用法: /island delwarp <名称>");
+      sender.sendMessage("§c请指定要删除的传送点名称。用法: /aubade delwarp <名称>");
       return true;
     }
     Player player = (Player) sender;

@@ -6,9 +6,7 @@ import xuanmo.arcartxsuite.api.aubade.command.CompositeCommand;
 import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
-/**
- * /isadmin reload — 重载配置与组件。
- */
+/** /aubade admin reload — 重载配置与组件。 */
 public class AdminReloadCommand extends CompositeCommand {
 
   private final AubadeCore core;
@@ -28,7 +26,12 @@ public class AdminReloadCommand extends CompositeCommand {
       sender.sendMessage("§c当前没有可用的生命周期管理器。");
       return true;
     }
-    core.getLifecycleManager().onReload();
+    try {
+      core.getLifecycleManager().onReload();
+    } catch (IllegalArgumentException e) {
+      sender.sendMessage("§c重载未应用: " + e.getMessage());
+      return true;
+    }
     sender.sendMessage("§a配置与组件已重载。");
     return true;
   }

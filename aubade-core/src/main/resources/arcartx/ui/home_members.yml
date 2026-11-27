@@ -1,0 +1,179 @@
+# Aubade 成员管理
+ui:
+  hide: true
+  escClose: true
+  closeDied: true
+  action:
+    create: |-
+      var.page = 0
+      var.pages = 1
+      var.owner = false
+  packetHandler:
+    init: |-
+      var.rows = packet['rows']
+      var.page = packet['page']
+      var.pages = packet['pages']
+      var.owner = packet['owner']
+      var.price = packet['price']
+      var.currency = packet['currency']
+
+controls:
+  主面板:
+    type: Texture
+    attribute:
+      x: 100
+      y: 50
+      width: 520
+      height: 530
+      normal: ~45,45,55,240
+      radius: 8
+  标题:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 260
+      y: 18
+      center: true
+      fontSize: 36
+      texts: '~&b成员管理'
+  列表:
+    type: VStack
+    parent: 主面板
+    attribute:
+      x: 20
+      y: 76
+      width: 480
+      height: 350
+      spaceBetween: 4
+    action:
+      create: |-
+        for(i in range(1, 9)){
+          row = self['行'].copy('行' + i.round())
+          row.entryKey = i.round()
+        }
+    children:
+      行:
+        type: Texture
+        attribute:
+          entryKey: 0.round()
+          entry: var.rows[self.entryKey]
+          visible: self.entry != none
+          width: 480
+          height: 31
+          normal: ~60,65,78,230
+          radius: 4
+        children:
+          名字:
+            type: Text
+            attribute:
+              x: 10
+              y: 4
+              through: true
+              fontSize: 28
+              texts: "self.parent.entry != none ? self.parent.entry['name'] : ''"
+          角色:
+            type: Texture
+            attribute:
+              x: 270
+              y: 1
+              width: 130
+              height: 29
+              normal: ~60,95,125,220
+            action:
+              click: |-
+                if(self.parent.entry['canChange']){
+                  targetRole = self.parent.entry['operator'] ? 'member' : 'operator'
+                  Packet.send('AUBADE_HOME', 'role', self.parent.entry['id'], targetRole)
+                }
+            children:
+              文字:
+                type: Text
+                attribute:
+                  x: 8
+                  y: 3
+                  through: true
+                  fontSize: 22
+                  texts: "self.parent.parent.entry != none ? self.parent.parent.entry['role'] : ''"
+          移除:
+            type: Texture
+            attribute:
+              x: 410
+              y: 1
+              width: 64
+              height: 29
+              normal: ~140,55,55,220
+              visible: "self.parent.entry != none ? self.parent.entry['canKick'] : false"
+            action:
+              click: |-
+                Packet.send('AUBADE_HOME', 'kick', self.parent.entry['id'])
+            children:
+              文字:
+                type: Text
+                attribute:
+                  x: 10
+                  y: 3
+                  through: true
+                  fontSize: 22
+                  texts: '~&f移除'
+  页码:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 260
+      y: 448
+      center: true
+      fontSize: 28
+      texts: "'&7' + (var.page + 1).round() + ' / ' + var.pages"
+  上一页:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 20
+      y: 440
+      width: 120
+      height: 34
+      normal: ~60,95,125,230
+      visible: var.page > 0
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'members', var.page.round())
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 20
+          y: 4
+          through: true
+          fontSize: 28
+          texts: '~&f上一页'
+  下一页:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 380
+      y: 440
+      width: 120
+      height: 34
+      normal: ~60,95,125,230
+      visible: var.page + 1 < var.pages
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'members', (var.page + 2).round())
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 20
+          y: 4
+          through: true
+          fontSize: 28
+          texts: '~&f下一页'
+  说明:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 260
+      y: 494
+      center: true
+      fontSize: 22
+      texts: "'&7点击角色可切换成员与管理者，主人可操作'"

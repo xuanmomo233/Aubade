@@ -8,11 +8,8 @@ import xuanmo.arcartxsuite.api.aubade.command.CompositeCommand;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
-import xuanmo.aubade.core.features.visit.VisitAddon;
 
-/**
- * /island leave — 离开当前所属岛屿。
- */
+/** /aubade leave — 离开当前所属岛屿。 */
 public class IslandLeaveCommand extends CompositeCommand {
 
   private final AubadeCore core;
@@ -29,24 +26,20 @@ public class IslandLeaveCommand extends CompositeCommand {
       return true;
     }
     Player player = (Player) sender;
-
-    VisitAddon visitAddon = getVisitAddon();
-    if (visitAddon != null && visitAddon.isVisiting(player.getUniqueId())) {
-      visitAddon.leaveVisit(player);
-      return true;
-    }
+    if (core.homes() != null && core.homes().leaveVisit(player)) return true;
 
     var manager = core.getLifecycleManager().getIslandManager();
     Optional<Island> opt = manager.getIslandByOwner(player.getUniqueId());
 
     // 先查是不是岛主
     if (opt.isPresent()) {
-      player.sendMessage("§c你是岛主，无法直接离开。请使用 §e/island delete confirm §c删除岛屿，或转让所有权。");
+      player.sendMessage("§c你是岛主，无法直接离开。请使用 §e/aubade delete confirm §c删除岛屿，或转让所有权。");
       return true;
     }
 
     // 再查是不是成员
-    for (Island island : ((xuanmo.aubade.core.island.IslandManagerImpl) manager).getCachedIslands()) {
+    for (Island island :
+        ((xuanmo.aubade.core.island.IslandManagerImpl) manager).getCachedIslands()) {
       if (island.getMembers().containsKey(player.getUniqueId())) {
         island.getMembers().remove(player.getUniqueId());
         manager.saveIsland(island);
@@ -62,14 +55,5 @@ public class IslandLeaveCommand extends CompositeCommand {
   @Override
   public List<String> tabComplete(CommandSender sender, String[] args) {
     return List.of();
-  }
-
-  private VisitAddon getVisitAddon() {
-    var addonLifecycleManager = core.getLifecycleManager().getAddonLifecycleManager();
-    if (addonLifecycleManager == null) {
-      return null;
-    }
-    var addon = addonLifecycleManager.getExtension("visit");
-    return addon instanceof VisitAddon visitAddon ? visitAddon : null;
   }
 }

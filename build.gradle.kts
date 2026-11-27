@@ -1,6 +1,5 @@
 plugins {
     id("java")
-    id("org.jetbrains.kotlin.jvm") version "2.0.21" apply false
     id("com.gradleup.shadow") version "8.3.5" apply false
 }
 
@@ -14,6 +13,7 @@ allprojects {
         maven("https://jitpack.io")
         maven("https://repo.extendedclip.com/releases/")
         maven("https://maven.seventeen.artist/priv-seventeen-artist")
+        maven("https://maven.enginehub.org/repo/")
     }
 }
 

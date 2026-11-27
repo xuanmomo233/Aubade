@@ -10,7 +10,6 @@ import be.seeseemelk.mockbukkit.ServerMock;
 import be.seeseemelk.mockbukkit.WorldMock;
 import be.seeseemelk.mockbukkit.entity.PlayerMock;
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -31,6 +30,12 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import xuanmo.arcartxsuite.api.aubade.addon.GameModeAddon;
+import xuanmo.arcartxsuite.api.aubade.island.Island;
+import xuanmo.arcartxsuite.api.aubade.island.IslandMember;
+import xuanmo.arcartxsuite.api.aubade.island.Role;
+import xuanmo.arcartxsuite.api.aubade.player.SkyPlayer;
+import xuanmo.arcartxsuite.api.bridge.PacketBridgeAPI;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.config.CoreConfig;
 import xuanmo.aubade.core.lifecycle.AddonLifecycleManager;
@@ -38,16 +43,9 @@ import xuanmo.aubade.core.lifecycle.CoreLifecycleManager;
 import xuanmo.aubade.core.player.PlayerManagerImpl;
 import xuanmo.aubade.core.storage.JdbcIslandRepository;
 import xuanmo.aubade.core.storage.JdbcPlayerRepository;
-import xuanmo.aubade.core.storage.StorageManager;
 import xuanmo.aubade.core.ui.UiManager;
 import xuanmo.aubade.core.ui.packet.AdminUiPacketDispatcher;
 import xuanmo.aubade.core.warp.IslandWarpHelper;
-import xuanmo.arcartxsuite.api.aubade.addon.GameModeAddon;
-import xuanmo.arcartxsuite.api.aubade.island.Island;
-import xuanmo.arcartxsuite.api.aubade.island.IslandMember;
-import xuanmo.arcartxsuite.api.aubade.island.Role;
-import xuanmo.arcartxsuite.api.aubade.player.SkyPlayer;
-import xuanmo.arcartxsuite.api.bridge.PacketBridgeAPI;
 
 class IslandTransferRoutingMockBukkitTest {
 
@@ -65,14 +63,22 @@ class IslandTransferRoutingMockBukkitTest {
     server = MockBukkit.mock();
     JavaPlugin plugin = MockBukkit.createMockPlugin();
     new WorldMock(Material.BEDROCK, 3);
-    core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), dummyPacketBridge(), null, null, null);
+    core =
+        new AubadeCore(
+            plugin,
+            tempDir.toFile(),
+            plugin.getClass().getClassLoader(),
+            dummyPacketBridge(),
+            null,
+            null,
+            null);
     CoreConfig config = new CoreConfig(tempDir.resolve("config.yml").toFile(), plugin.getLogger());
     config.load();
     core.coreConfig(config);
 
     islandRepository = new TestIslandRepository();
     playerManager = new TestPlayerManager();
-    islandManager = new IslandManagerImpl(core, new IslandGrid(200), islandRepository);
+    islandManager = new IslandManagerImpl(core, new IslandGrid(), islandRepository);
     lifecycleManager = new TestLifecycleManager(core, config, islandManager);
     core.lifecycleManager(lifecycleManager);
     core.playerManager(playerManager);
@@ -94,7 +100,9 @@ class IslandTransferRoutingMockBukkitTest {
     Island island = createIsland(owner);
     playerManager.getPlayer(owner).setIslandId(island.getUniqueId());
     playerManager.getPlayer(target).setIslandId(island.getUniqueId());
-    island.getMembers().put(target.getUniqueId(), new IslandMember(target.getUniqueId(), Role.MEMBER));
+    island
+        .getMembers()
+        .put(target.getUniqueId(), new IslandMember(target.getUniqueId(), Role.MEMBER));
     islandManager.saveIsland(island);
 
     assertTrue(islandManager.transferIsland(island, target.getUniqueId()));
@@ -107,7 +115,9 @@ class IslandTransferRoutingMockBukkitTest {
     assertEquals(island.getUniqueId(), playerManager.getPlayer(owner).getIslandId());
     assertEquals(island.getUniqueId(), playerManager.getPlayer(target).getIslandId());
     assertEquals(2, islandRepository.saveCount);
-    assertEquals(target.getUniqueId(), islandRepository.findById(island.getUniqueId()).orElseThrow().getOwner());
+    assertEquals(
+        target.getUniqueId(),
+        islandRepository.findById(island.getUniqueId()).orElseThrow().getOwner());
   }
 
   @Test
@@ -156,10 +166,11 @@ class IslandTransferRoutingMockBukkitTest {
     playerManager.getPlayer(owner).setIslandId(island.getUniqueId());
     islandManager.saveIsland(island);
 
-    assertTrue(dispatcher.handleClientPacket(owner, "SKYDREAM_TEAM_RENAME_CONFIRM", List.of("name", "新的岛名")));
+    assertTrue(
+        dispatcher.handleClientPacket(
+            owner, "SKYDREAM_TEAM_RENAME_CONFIRM", List.of("name", "新的岛名")));
     assertEquals("新的岛名", island.getName());
     assertEquals(2, islandRepository.saveCount);
-    assertTrue(uiManager.sentPackets.contains("aubade_main:update"));
     assertTrue(uiManager.sentPackets.contains("team_settings:init"));
   }
 
@@ -171,7 +182,9 @@ class IslandTransferRoutingMockBukkitTest {
     playerManager.getPlayer(owner).setIslandId(island.getUniqueId());
     islandManager.saveIsland(island);
 
-    assertTrue(dispatcher.handleClientPacket(owner, "SKYDREAM_WARP_CREATE_CONFIRM", List.of("name", "spawn")));
+    assertTrue(
+        dispatcher.handleClientPacket(
+            owner, "SKYDREAM_WARP_CREATE_CONFIRM", List.of("name", "spawn")));
     assertTrue(IslandWarpHelper.getWarps(island).containsKey("spawn"));
     assertEquals(2, islandRepository.saveCount);
     assertTrue(uiManager.sentPackets.contains("warp_board:init"));
@@ -184,41 +197,56 @@ class IslandTransferRoutingMockBukkitTest {
     Island island = createIsland(owner);
     playerManager.getPlayer(owner).setIslandId(island.getUniqueId());
     playerManager.getPlayer(target).setIslandId(island.getUniqueId());
-    island.getMembers().put(target.getUniqueId(), new IslandMember(target.getUniqueId(), Role.MEMBER));
+    island
+        .getMembers()
+        .put(target.getUniqueId(), new IslandMember(target.getUniqueId(), Role.MEMBER));
     islandManager.saveIsland(island);
 
-    assertTrue(dispatcher.handleClientPacket(owner, "SKYDREAM_TEAM_TRANSFER_CONFIRM", List.of("target", target.getUniqueId().toString())));
+    assertTrue(
+        dispatcher.handleClientPacket(
+            owner,
+            "SKYDREAM_TEAM_TRANSFER_CONFIRM",
+            List.of("target", target.getUniqueId().toString())));
     assertEquals(target.getUniqueId(), island.getOwner());
     assertEquals(Role.OWNER, island.getMembers().get(target.getUniqueId()).getRole());
     assertEquals(Role.MEMBER, island.getMembers().get(owner.getUniqueId()).getRole());
     assertEquals(2, islandRepository.saveCount);
-    assertTrue(uiManager.sentPackets.contains("aubade_main:update"));
   }
 
   private Island createIsland(PlayerMock owner) {
-    IslandFactory factory = new IslandFactory(new IslandGrid(200));
-    Island island = factory.create(owner.getUniqueId(), server.getWorlds().get(0), mockGameMode());
+    var islandWorld = server.getWorlds().get(0);
+    Island island =
+        new Island(
+            UUID.randomUUID(),
+            owner.getUniqueId(),
+            new org.bukkit.Location(islandWorld, 0, 128, 0),
+            50,
+            200,
+            islandWorld,
+            mockGameMode());
     assertNotNull(island);
     return island;
   }
 
   private static GameModeAddon mockGameMode() {
     InvocationHandler worldSettingsHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getDefaultProtectionRange" -> 50;
-          case "getMaxIslandSize" -> 200;
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getDefaultProtectionRange" -> 50;
+              case "getMaxIslandSize" -> 200;
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     InvocationHandler gameModeHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getWorldSettings" ->
-              Proxy.newProxyInstance(
-                  IslandTransferRoutingMockBukkitTest.class.getClassLoader(),
-                  new Class<?>[] {method.getReturnType()},
-                  worldSettingsHandler);
-          case "getId" -> "skyblock";
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getWorldSettings" ->
+                  Proxy.newProxyInstance(
+                      IslandTransferRoutingMockBukkitTest.class.getClassLoader(),
+                      new Class<?>[] {method.getReturnType()},
+                      worldSettingsHandler);
+              case "getId" -> "skyblock";
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     return (GameModeAddon)
         Proxy.newProxyInstance(
             IslandTransferRoutingMockBukkitTest.class.getClassLoader(),
@@ -254,12 +282,10 @@ class IslandTransferRoutingMockBukkitTest {
       }
 
       @Override
-      public void setLogWriter(java.io.PrintWriter out) {
-      }
+      public void setLogWriter(java.io.PrintWriter out) {}
 
       @Override
-      public void setLoginTimeout(int seconds) {
-      }
+      public void setLoginTimeout(int seconds) {}
 
       @Override
       public int getLoginTimeout() {
@@ -292,7 +318,8 @@ class IslandTransferRoutingMockBukkitTest {
     private final CoreConfig config;
     private final IslandManagerImpl islandManager;
 
-    private TestLifecycleManager(AubadeCore core, CoreConfig config, IslandManagerImpl islandManager) {
+    private TestLifecycleManager(
+        AubadeCore core, CoreConfig config, IslandManagerImpl islandManager) {
       super(core);
       this.config = config;
       this.islandManager = islandManager;
@@ -337,8 +364,7 @@ class IslandTransferRoutingMockBukkitTest {
     }
 
     @Override
-    public void unloadPlayer(UUID uuid) {
-    }
+    public void unloadPlayer(UUID uuid) {}
   }
 
   private static final class TestIslandRepository extends JdbcIslandRepository {
@@ -369,7 +395,9 @@ class IslandTransferRoutingMockBukkitTest {
 
     @Override
     public Optional<Island> findByOwner(UUID owner) {
-      return islands.values().stream().filter(island -> owner.equals(island.getOwner())).findFirst();
+      return islands.values().stream()
+          .filter(island -> owner.equals(island.getOwner()))
+          .findFirst();
     }
   }
 
@@ -383,6 +411,11 @@ class IslandTransferRoutingMockBukkitTest {
     @Override
     public boolean openUi(Player player, String uiId) {
       return true;
+    }
+
+    @Override
+    public boolean openUi(Player player, String uiId, String handler, Object payload) {
+      return sendPacket(player, uiId, handler, payload);
     }
 
     @Override

@@ -11,8 +11,8 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /island trust <玩家> — 将玩家设为受信任访客。
- * /island untrust <玩家> — 取消信任。
+ * /aubade trust <玩家> — 将玩家设为受信任访客。
+ * /aubade untrust <玩家> — 取消信任。
  */
 public class IslandTrustCommand extends CompositeCommand {
 
@@ -34,7 +34,7 @@ public class IslandTrustCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c请指定玩家名。用法: /island " + label + " <玩家>");
+      sender.sendMessage("§c请指定玩家名。用法: /aubade " + label + " <玩家>");
       return true;
     }
     Player player = (Player) sender;

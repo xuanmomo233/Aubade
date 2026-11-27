@@ -30,6 +30,22 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Prepare server compile dependencies
+        env:
+          ARCARTX_JAR_URL: ${{ secrets.AUBADE_ARCARTX_JAR_URL }}
+          VAULT_JAR_URL: ${{ secrets.AUBADE_VAULT_JAR_URL }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$ARCARTX_JAR_URL" || -z "$VAULT_JAR_URL" ]]; then
+            echo "::error::Configure AUBADE_ARCARTX_JAR_URL and AUBADE_VAULT_JAR_URL for CI."
+            exit 1
+          fi
+          mkdir -p aubade-core/libs
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            "$ARCARTX_JAR_URL" -o aubade-core/libs/ArcartX-2.10.100.jar
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            "$VAULT_JAR_URL" -o aubade-core/libs/Vault.jar
+
       - name: Build with Gradle
         run: ./gradlew build --no-daemon
 

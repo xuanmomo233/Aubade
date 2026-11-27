@@ -1,4 +1,3 @@
-
 package xuanmo.aubade.core.config;
 
 import java.io.File;
@@ -10,9 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.configuration.file.YamlConfiguration;
 import xuanmo.arcartxsuite.api.storage.StorageDescriptor;
 
-/**
- * 核心配置 POJO。
- */
+/** 核心配置 POJO。 */
 public class CoreConfig {
 
   private final File configFile;
@@ -28,8 +25,6 @@ public class CoreConfig {
   private int poolSize = 10;
   private String sqliteFileName = "aubade.db";
   private String tablePrefix = "aubade";
-  private String defaultGameMode = "skyblock";
-  private int maxIslandsPerPlayer = 1;
   private boolean debug = false;
   private boolean syncEnabled = false;
   private String syncChannel = "aubade:island";
@@ -60,8 +55,6 @@ public class CoreConfig {
     this.poolSize = yaml.getInt("storage.mysql.pool-size", 10);
     this.sqliteFileName = yaml.getString("storage.sqlite.file-name", "aubade.db");
     this.tablePrefix = yaml.getString("storage.table-prefix", "aubade");
-    this.defaultGameMode = yaml.getString("general.default-gamemode", "skyblock");
-    this.maxIslandsPerPlayer = yaml.getInt("general.max-islands-per-player", 1);
     this.debug = yaml.getBoolean("general.debug", false);
     this.syncEnabled = yaml.getBoolean("sync.enabled", false);
     this.syncChannel = yaml.getString("sync.channel", "aubade:island");
@@ -89,21 +82,14 @@ public class CoreConfig {
 
   public StorageDescriptor getStorageDescriptor() {
     if ("mysql".equals(storageType)) {
-      return StorageDescriptor.mysql(mysqlHost, mysqlPort, mysqlDatabase, mysqlUsername, mysqlPassword, poolSize, tablePrefix);
+      return StorageDescriptor.mysql(
+          mysqlHost, mysqlPort, mysqlDatabase, mysqlUsername, mysqlPassword, poolSize, tablePrefix);
     }
     return new StorageDescriptor(false, "", 0, "", "", "", 1, sqliteFileName, tablePrefix);
   }
 
   public String getStorageType() {
     return storageType;
-  }
-
-  public String getDefaultGameMode() {
-    return defaultGameMode;
-  }
-
-  public int getMaxIslandsPerPlayer() {
-    return maxIslandsPerPlayer;
   }
 
   public boolean isDebug() {
@@ -126,7 +112,8 @@ public class CoreConfig {
     if (world == null) {
       return null;
     }
-    return new Location(world, globalSpawnX, globalSpawnY, globalSpawnZ, globalSpawnYaw, globalSpawnPitch);
+    return new Location(
+        world, globalSpawnX, globalSpawnY, globalSpawnZ, globalSpawnYaw, globalSpawnPitch);
   }
 
   public void setGlobalSpawn(Location location) {

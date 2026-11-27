@@ -4,14 +4,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bukkit.Location;
-import xuanmo.arcartxsuite.api.aubade.capability.IslandEconomyCapable;
 import xuanmo.arcartxsuite.api.aubade.capability.IslandPermissionCheckable;
 import xuanmo.arcartxsuite.api.aubade.capability.IslandQueryable;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.arcartxsuite.api.aubade.island.IslandPermission;
 import xuanmo.aubade.core.AubadeCore;
 
-public class AubadeCapabilityProvider implements IslandQueryable, IslandEconomyCapable, IslandPermissionCheckable {
+public class AubadeCapabilityProvider implements IslandQueryable, IslandPermissionCheckable {
 
   private final AubadeCore core;
 
@@ -40,50 +39,6 @@ public class AubadeCapabilityProvider implements IslandQueryable, IslandEconomyC
   }
 
   @Override
-  public double getBalance(UUID islandId) {
-    Optional<Island> opt = core.getIslandManager().getIslandById(islandId);
-    return opt.map(Island::getBankBalance).orElse(0.0);
-  }
-
-  @Override
-  public boolean deposit(UUID islandId, double amount) {
-    if (amount <= 0) {
-      return false;
-    }
-    Optional<Island> opt = core.getIslandManager().getIslandById(islandId);
-    if (opt.isEmpty()) {
-      return false;
-    }
-    Island island = opt.get();
-    island.setBankBalance(island.getBankBalance() + amount);
-    core.getIslandManager().saveIsland(island);
-    return true;
-  }
-
-  @Override
-  public boolean withdraw(UUID islandId, double amount) {
-    if (amount <= 0) {
-      return false;
-    }
-    Optional<Island> opt = core.getIslandManager().getIslandById(islandId);
-    if (opt.isEmpty()) {
-      return false;
-    }
-    Island island = opt.get();
-    if (island.getBankBalance() < amount) {
-      return false;
-    }
-    island.setBankBalance(island.getBankBalance() - amount);
-    core.getIslandManager().saveIsland(island);
-    return true;
-  }
-
-  @Override
-  public boolean transfer(UUID fromIslandId, UUID toIslandId, double amount) {
-    return withdraw(fromIslandId, amount) && deposit(toIslandId, amount);
-  }
-
-  @Override
   public boolean hasPermission(UUID player, IslandPermission permission) {
     Optional<Island> opt = core.getIslandManager().getIslandByOwner(player);
     return opt.map(island -> island.hasPermission(player, permission)).orElse(false);
@@ -92,7 +47,8 @@ public class AubadeCapabilityProvider implements IslandQueryable, IslandEconomyC
   @Override
   public boolean canAccess(UUID player, UUID islandId) {
     Optional<Island> opt = core.getIslandManager().getIslandById(islandId);
-    return opt.map(island -> !island.isLocked()).orElse(false);
+    return opt.map(island -> xuanmo.aubade.core.home.HomeService.canVisit(island, player))
+        .orElse(false);
   }
 
   @Override
@@ -111,4 +67,3 @@ public class AubadeCapabilityProvider implements IslandQueryable, IslandEconomyC
     return opt.map(island -> island.getOwner().equals(player)).orElse(false);
   }
 }
-

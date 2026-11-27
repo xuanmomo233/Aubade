@@ -6,10 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import be.seeseemelk.mockbukkit.MockBukkit;
 import be.seeseemelk.mockbukkit.ServerMock;
-import be.seeseemelk.mockbukkit.entity.PlayerMock;
 import be.seeseemelk.mockbukkit.WorldMock;
+import be.seeseemelk.mockbukkit.entity.PlayerMock;
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -27,6 +26,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import xuanmo.arcartxsuite.api.aubade.addon.GameModeAddon;
+import xuanmo.arcartxsuite.api.aubade.island.Island;
+import xuanmo.arcartxsuite.api.aubade.player.SkyPlayer;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.config.CoreConfig;
 import xuanmo.aubade.core.lifecycle.AddonLifecycleManager;
@@ -36,9 +38,6 @@ import xuanmo.aubade.core.storage.JdbcIslandRepository;
 import xuanmo.aubade.core.storage.JdbcPlayerRepository;
 import xuanmo.aubade.core.storage.StorageManager;
 import xuanmo.aubade.game.skyblock.SkyBlockAddon;
-import xuanmo.arcartxsuite.api.aubade.addon.GameModeAddon;
-import xuanmo.arcartxsuite.api.aubade.island.Island;
-import xuanmo.arcartxsuite.api.aubade.player.SkyPlayer;
 
 class IslandLifecycleMockBukkitTest {
 
@@ -53,7 +52,9 @@ class IslandLifecycleMockBukkitTest {
     server = MockBukkit.mock();
     JavaPlugin plugin = MockBukkit.createMockPlugin();
     new WorldMock(Material.BEDROCK, 3);
-    core = new AubadeCore(plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
+    core =
+        new AubadeCore(
+            plugin, tempDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = new CoreConfig(tempDir.resolve("config.yml").toFile(), plugin.getLogger());
     config.load();
     core.coreConfig(config);
@@ -64,7 +65,7 @@ class IslandLifecycleMockBukkitTest {
     addonManager.registerAddon(new SkyBlockAddon());
     core.lifecycleManager(new TestLifecycleManager(core, config, addonManager));
     core.playerManager(playerManager);
-    islandManager = new IslandManagerImpl(core, new IslandGrid(200), islandRepository);
+    islandManager = new IslandManagerImpl(core, new IslandGrid(), islandRepository);
     core.islandManager(islandManager);
   }
 
@@ -76,8 +77,16 @@ class IslandLifecycleMockBukkitTest {
   @Test
   void createSaveLookupAndDeleteFlowWorks() {
     PlayerMock owner = server.addPlayer("owner");
-    IslandFactory factory = new IslandFactory(new IslandGrid(200));
-    Island island = factory.create(owner.getUniqueId(), server.getWorlds().get(0), mockGameMode());
+    var islandWorld = server.getWorlds().get(0);
+    Island island =
+        new Island(
+            UUID.randomUUID(),
+            owner.getUniqueId(),
+            new org.bukkit.Location(islandWorld, 0, 128, 0),
+            50,
+            200,
+            islandWorld,
+            mockGameMode());
 
     assertNotNull(island);
     assertEquals(owner.getUniqueId(), island.getOwner());
@@ -94,21 +103,23 @@ class IslandLifecycleMockBukkitTest {
 
   private static GameModeAddon mockGameMode() {
     InvocationHandler worldSettingsHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getDefaultProtectionRange" -> 50;
-          case "getMaxIslandSize" -> 200;
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getDefaultProtectionRange" -> 50;
+              case "getMaxIslandSize" -> 200;
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     InvocationHandler gameModeHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getWorldSettings" ->
-              Proxy.newProxyInstance(
-                  IslandLifecycleMockBukkitTest.class.getClassLoader(),
-                  new Class<?>[] {method.getReturnType()},
-                  worldSettingsHandler);
-          case "getId" -> "skyblock";
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getWorldSettings" ->
+                  Proxy.newProxyInstance(
+                      IslandLifecycleMockBukkitTest.class.getClassLoader(),
+                      new Class<?>[] {method.getReturnType()},
+                      worldSettingsHandler);
+              case "getId" -> "skyblock";
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     return (GameModeAddon)
         Proxy.newProxyInstance(
             IslandLifecycleMockBukkitTest.class.getClassLoader(),
@@ -144,12 +155,10 @@ class IslandLifecycleMockBukkitTest {
       }
 
       @Override
-      public void setLogWriter(java.io.PrintWriter out) {
-      }
+      public void setLogWriter(java.io.PrintWriter out) {}
 
       @Override
-      public void setLoginTimeout(int seconds) {
-      }
+      public void setLoginTimeout(int seconds) {}
 
       @Override
       public int getLoginTimeout() {
@@ -167,7 +176,8 @@ class IslandLifecycleMockBukkitTest {
     private final CoreConfig config;
     private final AddonLifecycleManager addonManager;
 
-    private TestLifecycleManager(AubadeCore core, CoreConfig config, AddonLifecycleManager addonManager) {
+    private TestLifecycleManager(
+        AubadeCore core, CoreConfig config, AddonLifecycleManager addonManager) {
       super(core);
       this.config = config;
       this.addonManager = addonManager;
@@ -186,7 +196,13 @@ class IslandLifecycleMockBukkitTest {
 
   private static final class TestAddonLifecycleManager extends AddonLifecycleManager {
     private TestAddonLifecycleManager(AubadeCore core, Path tempDir, CoreConfig config) {
-      super(core, new StorageManager(tempDir.toFile(), config.getStorageDescriptor(), core.getLogger()));
+      super(
+          core,
+          new StorageManager(
+              dummyDataSource(),
+              tempDir.toFile(),
+              config.getStorageDescriptor(),
+              core.getLogger()));
     }
   }
 
@@ -213,8 +229,7 @@ class IslandLifecycleMockBukkitTest {
     }
 
     @Override
-    public void unloadPlayer(UUID uuid) {
-    }
+    public void unloadPlayer(UUID uuid) {}
   }
 
   private static final class TestIslandRepository extends JdbcIslandRepository {
@@ -243,7 +258,9 @@ class IslandLifecycleMockBukkitTest {
 
     @Override
     public Optional<Island> findByOwner(UUID owner) {
-      return islands.values().stream().filter(island -> owner.equals(island.getOwner())).findFirst();
+      return islands.values().stream()
+          .filter(island -> owner.equals(island.getOwner()))
+          .findFirst();
     }
   }
 }

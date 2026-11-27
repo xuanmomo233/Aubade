@@ -4,12 +4,12 @@ import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
-import xuanmo.aubade.core.AubadeCore;
-import xuanmo.aubade.core.island.IslandManagerImpl;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerAPI;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerChannel;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerChannelConfig;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerDelivery;
+import xuanmo.aubade.core.AubadeCore;
+import xuanmo.aubade.core.island.IslandManagerImpl;
 
 public final class CrossServerIslandSyncService implements IslandSyncService {
 
@@ -23,7 +23,13 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
   private CrossServerChannel channel;
   private String localNodeId;
 
-  public CrossServerIslandSyncService(AubadeCore core, CrossServerAPI crossServer, String channelName) {
+  @Override
+  public boolean isActive() {
+    return channel != null && channel.isActive();
+  }
+
+  public CrossServerIslandSyncService(
+      AubadeCore core, CrossServerAPI crossServer, String channelName) {
     this.core = core;
     this.crossServer = crossServer;
     this.channelName = channelName == null || channelName.isBlank() ? DEFAULT_CHANNEL : channelName;
@@ -41,7 +47,9 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
     }
     try {
       this.localNodeId = crossServer.nodeId();
-      this.channel = crossServer.openChannel(channelName, CrossServerChannelConfig.enabledDefault(), this::handleDelivery);
+      this.channel =
+          crossServer.openChannelCompleting(
+              channelName, CrossServerChannelConfig.enabledDefault(), this::completeDelivery);
     } catch (Exception e) {
       logger.log(Level.WARNING, "[跨服同步] 打开跨服同步频道失败", e);
       this.channel = null;
@@ -67,7 +75,13 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
       return;
     }
     try {
-      current.publish(encode(eventType, islandId, ownerId));
+      current
+          .publishWithReceipt(encode(eventType, islandId, ownerId))
+          .whenComplete(
+              (accepted, error) -> {
+                if (error != null || !Boolean.TRUE.equals(accepted))
+                  logger.warning("岛屿变更通知暂未投递，将由共享状态校准恢复: " + islandId);
+              });
     } catch (Exception e) {
       logger.log(Level.WARNING, "[跨服同步] 发布岛屿同步消息失败: " + islandId, e);
     }
@@ -94,6 +108,19 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
     }
   }
 
+  private java.util.concurrent.CompletionStage<Boolean> completeDelivery(
+      CrossServerDelivery delivery) {
+    if (delivery == null || delivery.payload() == null || delivery.payload().isBlank())
+      return java.util.concurrent.CompletableFuture.completedFuture(true);
+    if (java.util.Objects.equals(localNodeId, delivery.nodeId()))
+      return java.util.concurrent.CompletableFuture.completedFuture(true);
+    SyncMessage message = decode(delivery.payload());
+    if (message == null) return java.util.concurrent.CompletableFuture.completedFuture(true);
+    if (core.homes() != null) return core.homes().synchronize(message.islandId, message.ownerId);
+    applyMessage(message);
+    return java.util.concurrent.CompletableFuture.completedFuture(true);
+  }
+
   private void applyMessage(SyncMessage message) {
     IslandManagerImpl islandManager = core.getIslandManager();
     if (islandManager == null) {
@@ -109,7 +136,15 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
   private String encode(EventType eventType, UUID islandId, UUID ownerId) {
     String sourceNodeId = localNodeId != null ? localNodeId : safeNodeId();
     String owner = ownerId != null ? ownerId.toString() : "";
-    return eventType.name() + "|" + islandId + "|" + owner + "|" + sourceNodeId + "|" + System.currentTimeMillis();
+    return eventType.name()
+        + "|"
+        + islandId
+        + "|"
+        + owner
+        + "|"
+        + sourceNodeId
+        + "|"
+        + System.currentTimeMillis();
   }
 
   private SyncMessage decode(String payload) {
@@ -165,7 +200,8 @@ public final class CrossServerIslandSyncService implements IslandSyncService {
     private final String sourceNodeId;
     private final long timestamp;
 
-    private SyncMessage(EventType eventType, UUID islandId, UUID ownerId, String sourceNodeId, long timestamp) {
+    private SyncMessage(
+        EventType eventType, UUID islandId, UUID ownerId, String sourceNodeId, long timestamp) {
       this.eventType = eventType;
       this.islandId = islandId;
       this.ownerId = ownerId;

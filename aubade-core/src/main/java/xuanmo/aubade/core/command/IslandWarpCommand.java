@@ -13,9 +13,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.warp.IslandWarpHelper;
 
-/**
- * /island warp [名称] — 查看传送点列表或传送到指定传送点。
- */
+/** /aubade warp [名称] — 查看传送点列表或传送到指定传送点。 */
 public class IslandWarpCommand extends CompositeCommand {
 
   private final AubadeCore core;
@@ -39,6 +37,10 @@ public class IslandWarpCommand extends CompositeCommand {
       return true;
     }
     Island island = opt.get();
+    if (core.homes() != null && args.length > 0 && !"list".equalsIgnoreCase(args[0])) {
+      core.homes().go(player, island, false, args[0]);
+      return true;
+    }
     Map<String, Location> warps = IslandWarpHelper.getWarps(island);
 
     if (args.length == 0 || "list".equalsIgnoreCase(args[0])) {
@@ -47,14 +49,24 @@ public class IslandWarpCommand extends CompositeCommand {
       }
       // 列出传送点
       if (warps.isEmpty()) {
-        player.sendMessage("§c当前岛屿没有设置传送点。使用 §e/island setwarp <名称> §c创建。");
+        player.sendMessage("§c当前岛屿没有设置传送点。使用 §e/aubade setwarp <名称> §c创建。");
         return true;
       }
       player.sendMessage("§6========== 岛屿传送点 ==========");
       for (Map.Entry<String, Location> entry : warps.entrySet()) {
         Location loc = entry.getValue();
-        player.sendMessage("§e" + entry.getKey() + " §7- §f" + loc.getWorld().getName()
-            + " (" + (int) loc.getX() + ", " + (int) loc.getY() + ", " + (int) loc.getZ() + ")");
+        player.sendMessage(
+            "§e"
+                + entry.getKey()
+                + " §7- §f"
+                + (loc.getWorld() == null ? "未加载" : loc.getWorld().getName())
+                + " ("
+                + (int) loc.getX()
+                + ", "
+                + (int) loc.getY()
+                + ", "
+                + (int) loc.getZ()
+                + ")");
       }
       player.sendMessage("§6================================");
       return true;
@@ -84,4 +96,3 @@ public class IslandWarpCommand extends CompositeCommand {
     return List.of();
   }
 }
-

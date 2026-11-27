@@ -14,7 +14,7 @@ import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.island.IslandManagerImpl;
 
 /**
- * /isadmin delete <玩家> confirm — 强制删除指定玩家的岛屿。
+ * /aubade admin delete <玩家> confirm — 强制删除指定玩家的岛屿。
  */
 public class AdminDeleteCommand extends CompositeCommand {
 
@@ -32,11 +32,11 @@ public class AdminDeleteCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c用法: /isadmin delete <玩家> confirm");
+      sender.sendMessage("§c用法: /aubade admin delete <玩家> confirm");
       return true;
     }
     if (args.length < 2 || !"confirm".equalsIgnoreCase(args[1])) {
-      sender.sendMessage("§c请使用 §e/isadmin delete <玩家> confirm §c确认删除。");
+      sender.sendMessage("§c请使用 §e/aubade admin delete <玩家> confirm §c确认删除。");
       return true;
     }
     IslandManagerImpl manager = core.getLifecycleManager() != null ? core.getLifecycleManager().getIslandManager() : null;

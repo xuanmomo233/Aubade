@@ -1,53 +1,17 @@
 package xuanmo.aubade.core.lifecycle;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.config.CoreConfig;
-import xuanmo.aubade.core.features.bank.BankAddon;
-import xuanmo.aubade.core.features.biomes.BiomesAddon;
 import xuanmo.aubade.core.features.blueprint.BlueprintGeneratorAddon;
 import xuanmo.aubade.core.features.border.BorderAddon;
-import xuanmo.aubade.core.features.cauldronwitchery.CauldronWitcheryAddon;
-import xuanmo.aubade.core.features.challenges.ChallengesAddon;
-import xuanmo.aubade.core.features.chat.ChatAddon;
-import xuanmo.aubade.core.features.checkmeout.CheckMeOutAddon;
-import xuanmo.aubade.core.features.controlpanel.ControlPanelAddon;
-import xuanmo.aubade.core.features.dimensionaltrees.DimensionalTreesAddon;
-import xuanmo.aubade.core.features.extramobs.ExtraMobsAddon;
-import xuanmo.aubade.core.features.farmersdance.FarmersDanceAddon;
-import xuanmo.aubade.core.features.greenhouses.GreenhousesAddon;
-import xuanmo.aubade.core.features.invswitcher.InvSwitcherAddon;
-import xuanmo.aubade.core.features.islandfly.IslandFlyAddon;
-import xuanmo.aubade.core.features.likes.LikesAddon;
-import xuanmo.aubade.core.features.level.LevelAddon;
-import xuanmo.aubade.core.features.limits.LimitsAddon;
-import xuanmo.aubade.core.features.magicgen.MagicGenAddon;
-import xuanmo.aubade.core.features.teams.TeamsAddon;
-import xuanmo.aubade.core.features.topblock.TopBlockAddon;
-import xuanmo.aubade.core.features.twerkingfortrees.TwerkingForTreesAddon;
-import xuanmo.aubade.core.features.upgrades.UpgradesAddon;
-import xuanmo.aubade.core.features.visit.VisitAddon;
-import xuanmo.aubade.core.features.voidportals.VoidPortalsAddon;
-import xuanmo.aubade.core.features.warps.WarpsAddon;
 import xuanmo.aubade.core.island.IslandGrid;
 import xuanmo.aubade.core.island.IslandManagerImpl;
-import xuanmo.aubade.core.island.IslandProtectionManager;
-import xuanmo.aubade.core.listener.IslandBlockListener;
-import xuanmo.aubade.core.listener.IslandCombatListener;
-import xuanmo.aubade.core.listener.IslandInteractionListener;
-import xuanmo.aubade.core.listener.IslandMovementListener;
 import xuanmo.aubade.core.player.PlayerManagerImpl;
 import xuanmo.aubade.core.storage.JdbcIslandRepository;
 import xuanmo.aubade.core.storage.JdbcPlayerRepository;
 import xuanmo.aubade.core.storage.StorageManager;
 import xuanmo.aubade.core.ui.UiManager;
-import xuanmo.aubade.core.world.WorldManagerImpl;
-import org.bukkit.Bukkit;
-import org.bukkit.event.HandlerList;
-import org.bukkit.event.Listener;
-import org.bukkit.World;
 
 public class CoreLifecycleManager {
 
@@ -57,10 +21,8 @@ public class CoreLifecycleManager {
   private AddonLifecycleManager addonLifecycleManager;
   private IslandManagerImpl islandManager;
   private PlayerManagerImpl playerManager;
-  private WorldManagerImpl worldManager;
-  private IslandProtectionManager protectionManager;
-  private final List<Listener> islandListeners = new ArrayList<>();
   private UiManager uiManager;
+  private com.zaxxer.hikari.HikariDataSource standalonePool;
 
   public CoreLifecycleManager(AubadeCore core) {
     this.core = core;
@@ -75,30 +37,30 @@ public class CoreLifecycleManager {
       this.coreConfig = core.getCoreConfig();
     }
 
-    this.storageManager = new StorageManager(core.dataFolder(), coreConfig.getStorageDescriptor(), core.logger());
+    var hostStorage = core.hostStorage();
+    var configured = coreConfig.getStorageDescriptor();
+    boolean shared = coreConfig.getRaw().getBoolean("storage.shared", false);
+    if (shared && hostStorage == null) throw new IllegalStateException("独立版 Aubade 需要自己的数据源。");
+    var descriptor =
+        shared ? hostStorage.getDescriptor().withTablePrefix(configured.tablePrefix()) : configured;
+    var source = hostStorage == null ? openPool(configured) : resolveSource(hostStorage, configured, shared);
+    this.storageManager = new StorageManager(source, core.dataFolder(), descriptor, core.logger());
     storageManager.init();
     core.storageManager(storageManager);
 
-    JdbcIslandRepository islandRepo = new JdbcIslandRepository(storageManager.getDataSource());
-    IslandGrid grid = new IslandGrid(coreConfig.getRaw().getInt("world.island-spacing", 200));
+    JdbcIslandRepository islandRepo =
+        new JdbcIslandRepository(storageManager.getDataSource(), storageManager.prefix());
+    IslandGrid grid = new IslandGrid();
     this.islandManager = new IslandManagerImpl(core, grid, islandRepo);
     core.islandManager(islandManager);
     if (core.getIslandSyncService() != null) {
       islandManager.setIslandSyncService(core.getIslandSyncService());
     }
 
-    JdbcPlayerRepository playerRepo = new JdbcPlayerRepository(storageManager.getDataSource());
+    JdbcPlayerRepository playerRepo =
+        new JdbcPlayerRepository(storageManager.getDataSource(), storageManager.prefix());
     this.playerManager = new PlayerManagerImpl(playerRepo);
     core.playerManager(playerManager);
-
-    this.worldManager = new WorldManagerImpl();
-    core.worldManager(worldManager);
-
-    this.protectionManager = new IslandProtectionManager(islandManager);
-    registerIslandListener(new IslandBlockListener(core, protectionManager));
-    registerIslandListener(new IslandInteractionListener(core, protectionManager));
-    registerIslandListener(new IslandCombatListener(core, protectionManager));
-    registerIslandListener(new IslandMovementListener(core, protectionManager));
 
     this.uiManager = new UiManager(core);
     core.uiManager(uiManager);
@@ -106,62 +68,80 @@ public class CoreLifecycleManager {
     this.addonLifecycleManager = new AddonLifecycleManager(core, storageManager);
     core.addonLifecycleManager(addonLifecycleManager);
     addonLifecycleManager.discoverGameModeAddons(core.getResourceLoader());
-    addonLifecycleManager.registerAddon(new LevelAddon(core));
-    addonLifecycleManager.registerAddon(new TeamsAddon(core));
-    addonLifecycleManager.registerAddon(new ChallengesAddon(core));
-    addonLifecycleManager.registerAddon(new BankAddon(core));
-    addonLifecycleManager.registerAddon(new WarpsAddon(core));
-    addonLifecycleManager.registerAddon(new BiomesAddon(core));
+    var homeConfiguration = xuanmo.aubade.core.home.HomeConfiguration.load(coreConfig.getRaw());
     addonLifecycleManager.registerAddon(new BorderAddon(core));
-    addonLifecycleManager.registerAddon(new IslandFlyAddon(core));
-    addonLifecycleManager.registerAddon(new ChatAddon(core));
-    addonLifecycleManager.registerAddon(new VisitAddon(core));
-    addonLifecycleManager.registerAddon(new LikesAddon(core));
-    addonLifecycleManager.registerAddon(new UpgradesAddon(core));
-    addonLifecycleManager.registerAddon(new LimitsAddon(core));
-    addonLifecycleManager.registerAddon(new InvSwitcherAddon(core));
-    addonLifecycleManager.registerAddon(new VoidPortalsAddon(core));
-    addonLifecycleManager.registerAddon(new ControlPanelAddon(core));
-    addonLifecycleManager.registerAddon(new MagicGenAddon(core));
-    addonLifecycleManager.registerAddon(new DimensionalTreesAddon(core));
-    addonLifecycleManager.registerAddon(new ExtraMobsAddon(core));
-    addonLifecycleManager.registerAddon(new CheckMeOutAddon(core));
-    addonLifecycleManager.registerAddon(new TopBlockAddon(core));
-    addonLifecycleManager.registerAddon(new FarmersDanceAddon(core));
-    addonLifecycleManager.registerAddon(new TwerkingForTreesAddon(core));
-    addonLifecycleManager.registerAddon(new CauldronWitcheryAddon(core));
-    addonLifecycleManager.registerAddon(new GreenhousesAddon(core));
     addonLifecycleManager.registerAddon(new BlueprintGeneratorAddon(core));
     addonLifecycleManager.enableAddons();
-
+    var homes = new xuanmo.aubade.core.home.HomeService(core, homeConfiguration);
+    core.homes(homes);
+    islandManager.loadIndex();
+    try {
+      homes.start();
+    } catch (java.io.IOException e) {
+      throw new IllegalStateException("家园世界池启动失败", e);
+    }
+    new xuanmo.aubade.core.command.AubadeHomeCommands(core).registerHomeActions(core.getCommandManager());
   }
 
   public void onDisable() {
-    unregisterIslandListeners();
-    if (addonLifecycleManager != null) {
-      addonLifecycleManager.disableAddons();
-    }
-    if (storageManager != null) {
-      storageManager.shutdown();
+    try {
+      core.closeOwnedResources();
+      if (core.homes() != null) core.homes().close();
+      if (addonLifecycleManager != null) addonLifecycleManager.disableAddons();
+      if (storageManager != null) storageManager.shutdown();
+      if (uiManager != null) uiManager.close();
+    } finally {
+      if (standalonePool != null) standalonePool.close();
     }
   }
 
-  private void registerIslandListener(Listener listener) {
-    islandListeners.add(listener);
-    Bukkit.getPluginManager().registerEvents(listener, core.plugin());
+  private javax.sql.DataSource openPool(xuanmo.arcartxsuite.api.storage.StorageDescriptor descriptor) {
+    var pool = new com.zaxxer.hikari.HikariConfig();
+    pool.setPoolName("Aubade");
+    if (descriptor.isMysql()) {
+      pool.setDriverClassName("com.mysql.cj.jdbc.Driver");
+      pool.setJdbcUrl("jdbc:mysql://" + descriptor.host() + ":" + descriptor.port() + "/" + descriptor.database());
+      pool.setUsername(descriptor.username());
+      pool.setPassword(descriptor.password());
+      pool.setMaximumPoolSize(Math.max(1, descriptor.poolSize()));
+    } else {
+      var folder = core.dataFolder().toPath().toAbsolutePath().normalize();
+      var database = folder.resolve(descriptor.sqliteFileName()).normalize();
+      if (!folder.equals(database.getParent())) throw new IllegalArgumentException("SQLite 文件需存放在 Aubade 数据目录下。");
+      pool.setDriverClassName("org.sqlite.JDBC");
+      pool.setJdbcUrl("jdbc:sqlite:" + database);
+      pool.setMaximumPoolSize(1);
+    }
+    standalonePool = new com.zaxxer.hikari.HikariDataSource(pool);
+    return standalonePool;
   }
 
-  private void unregisterIslandListeners() {
-    for (Listener listener : islandListeners) {
-      HandlerList.unregisterAll(listener);
+  private javax.sql.DataSource resolveSource(
+      xuanmo.arcartxsuite.api.storage.StorageManager host,
+      xuanmo.arcartxsuite.api.storage.StorageDescriptor descriptor,
+      boolean shared) {
+    try {
+      return host.resolveModuleDataSource(
+          "aubade", descriptor.sqliteFileName(), core.dataFolder(), shared ? null : descriptor);
+    } catch (java.sql.SQLException e) {
+      throw new IllegalStateException("无法获取 Aubade 数据源", e);
     }
-    islandListeners.clear();
   }
 
   public void onReload() {
-    if (coreConfig != null) {
-      coreConfig.load();
-    }
+    CoreConfig next = new CoreConfig(new File(core.dataFolder(), "config.yml"), core.logger());
+    next.load();
+    if (core.hostStorage() == null) xuanmo.aubade.core.AubadePlugin.validateStandalone(next);
+    if (!next.getStorageDescriptor().equals(coreConfig.getStorageDescriptor())
+        || next.getRaw().getBoolean("storage.shared", false)
+            != coreConfig.getRaw().getBoolean("storage.shared", false)
+        || next.isSyncEnabled() != coreConfig.isSyncEnabled()
+        || !next.getSyncChannel().equals(coreConfig.getSyncChannel()))
+      throw new IllegalArgumentException("存储或跨服通道变更需要完整重载 Aubade 模块");
+    if (core.homes() != null)
+      core.homes().reload(xuanmo.aubade.core.home.HomeConfiguration.load(next.getRaw()));
+    coreConfig = next;
+    core.coreConfig(next);
     if (addonLifecycleManager != null) {
       addonLifecycleManager.reloadAddons();
     }
@@ -185,10 +165,6 @@ public class CoreLifecycleManager {
 
   public PlayerManagerImpl getPlayerManager() {
     return playerManager;
-  }
-
-  public WorldManagerImpl getWorldManager() {
-    return worldManager;
   }
 
   public UiManager getUiManager() {

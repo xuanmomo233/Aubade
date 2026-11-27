@@ -11,7 +11,7 @@ import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.warp.IslandWarpHelper;
 
 /**
- * /island setwarp <名称> — 在当前位置创建传送点。
+ * /aubade setwarp <名称> — 在当前位置创建传送点。
  */
 public class IslandSetWarpCommand extends CompositeCommand {
 
@@ -29,7 +29,7 @@ public class IslandSetWarpCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c请指定传送点名称。用法: /island setwarp <名称>");
+      sender.sendMessage("§c请指定传送点名称。用法: /aubade setwarp <名称>");
       return true;
     }
     Player player = (Player) sender;

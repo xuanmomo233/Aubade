@@ -24,8 +24,8 @@ class AubadeUiRegistrationTest {
     coreFiles.removeAll(addonFiles);
 
     assertTrue(
-        AubadeModule.CORE_UI_FILES.containsAll(coreFiles),
-        () -> "Missing core UI registrations: " + missing(coreFiles, new HashSet<>(AubadeModule.CORE_UI_FILES)));
+        AubadePlugin.CORE_UI_FILES.containsAll(coreFiles),
+        () -> "Missing core UI registrations: " + missing(coreFiles, new HashSet<>(AubadePlugin.CORE_UI_FILES)));
   }
 
   private static Path moduleDir() {

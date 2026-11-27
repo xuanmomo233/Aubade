@@ -6,7 +6,7 @@
 
 ## 蓝图目录
 
-将蓝图文件放入 `plugins/Aubade/blueprints/` 目录，重启或重载后会自动扫描。
+将蓝图文件放入 `plugins/ArcartXSuite/data/aubade/blueprints/` 目录，重启或重载后会自动扫描。
 
 ## YAML 格式
 
@@ -19,6 +19,7 @@ blocks:
   - { x: 0, y: 0, z: 0, material: GRASS_BLOCK }
   - { x: 0, y: 1, z: 0, material: OAK_LOG }
   - { x: 0, y: 2, z: 0, material: OAK_LOG }
+  - { x: 1, y: 0, z: 0, material: GRASS_BLOCK }
 ```
 
 ### 字段说明
@@ -34,18 +35,12 @@ blocks:
 ## 使用自定义蓝图
 
 ```
-/island create tree_island
-```
-
-或在 `config.yml` 中设置默认蓝图：
-
-```yaml
-general:
-  default-blueprint: tree_island
+/axs aubade create tree_island
 ```
 
 ## 蓝图设计建议
 
 - 中心点 `(0, 0, 0)` 对应岛屿中心，Y 轴向上
-- 保持蓝图小巧（< 1000 方块），大型蓝图使用异步粘贴
+- 保持蓝图小巧，确保所有方块位于空岛初始保护范围内
+- 保留可站立的地面和两格净空，模块会为玩家保存安全出生点
 - 务必包含初始物资（箱子、树苗等），避免玩家陷入死局

@@ -1,101 +1,129 @@
-# Aubade 创建岛屿 — 蓝图选择
+# 空岛蓝图选择
 ui:
   hide: true
   escClose: true
   closeDied: true
+  action:
+    create: |-
+      var.page = 0
+      var.pages = 1
+      var.price = 0
+      var.currency = ''
   packetHandler:
     init: |-
-      var.blueprints = packet['blueprints']
-    update: |-
-      var.blueprints = packet['blueprints']
+      var.rows = packet['rows']
+      var.page = packet['page']
+      var.pages = packet['pages']
+      var.price = packet['price']
+      var.currency = packet['currency']
 
 controls:
   主面板:
     type: Texture
     attribute:
-      width: 500
-      height: 400
       x: 100
-      y: 100
-      normal: ~45,45,55,220
-      stroke: 2
-      color: ~80,180,255,180
+      y: 50
+      width: 460
+      height: 485
+      normal: ~45,45,55,240
       radius: 8
-
   标题:
     type: Text
     parent: 主面板
     attribute:
-      x: 250
-      y: 20
+      x: 230
+      y: 16
       center: true
-      fontSize: 49
-      texts: '~&b&l选择蓝图'
-
-  蓝图网格:
-    val: 蓝图网格
-    type: HGrid
+      fontSize: 36
+      texts: '~&b选择空岛蓝图'
+  列表:
+    type: VStack
     parent: 主面板
     attribute:
       x: 20
-      y: 80
-      width: 460
-      height: 260
-      column: 3
-      spaceBetweenX: 10
-      spaceBetweenY: 10
+      y: 60
+      width: 420
+      height: 340
+      spaceBetween: 3
+    action:
+      create: |-
+        for(i in range(1, 9)){
+          row = self['行'].copy('行' + i.round())
+          row.entryKey = i.round()
+        }
     children:
-      蓝图项:
+      行:
         type: Texture
         attribute:
-          entry: var.blueprints[self.key]
-          visible: self.entry != null
-          width: 140
-          height: 120
-          normal: ~50,50,60,200
-          radius: 6
+          entryKey: 0.round()
+          entry: var.rows[self.entryKey]
+          visible: self.entry != none
+          width: 420
+          height: 31
+          normal: ~60,65,78,230
+          radius: 4
         action:
           click: |-
-            Packet.send('SKYDREAM_ISLAND_CREATE', 'blueprintId', self.entry['id'])
-            Screen.close('aubade_create')
+            Packet.send('AUBADE_HOME', 'create', self.entry['id'])
         children:
-          蓝图名:
+          名称:
             type: Text
             attribute:
-              x: 70
-              y: 10
-              center: true
+              x: 10
+              y: 4
+              through: true
               fontSize: 28
-              texts: "~&f{self.parent.entry['name']}"
-          蓝图描述:
-            type: Text
-            attribute:
-              x: 70
-              y: 70
-              center: true
-              fontSize: 22
-              texts: "~&7{self.parent.entry['description']}"
-
-  关闭按钮:
+              texts: "self.parent.entry != none ? self.parent.entry['name'] : ''"
+  费用:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 230
+      y: 449
+      center: true
+      fontSize: 22
+      texts: "var.price > 0 ? '&7创建费用 ' + var.price + ' ' + var.currency : ''"
+  上一页:
     type: Texture
     parent: 主面板
     attribute:
-      x: 190
-      y: 350
+      x: 20
+      y: 404
       width: 120
-      height: 40
-      normal: ~200,60,60,220
-      radius: 6
+      height: 34
+      normal: ~60,95,125,230
+      visible: var.page > 0
     action:
       click: |-
-        Screen.close('aubade_create')
+        Packet.send('AUBADE_HOME', 'choose', (var.page - 1).round())
     children:
-      按钮文字:
+      文字:
         type: Text
         attribute:
-          x: 60
-          y: 8
+          x: 20
+          y: 4
           through: true
-          center: true
           fontSize: 28
-          texts: '~&f取消'
+          texts: '~&f上一页'
+  下一页:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 320
+      y: 404
+      width: 120
+      height: 34
+      normal: ~60,95,125,230
+      visible: var.page + 1 < var.pages
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'choose', (var.page + 1).round())
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 20
+          y: 4
+          through: true
+          fontSize: 28
+          texts: '~&f下一页'

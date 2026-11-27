@@ -11,7 +11,7 @@ import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.island.IslandManagerImpl;
 
 /**
- * /island delete [confirm] — 删除当前岛屿。
+ * /aubade delete [confirm] — 删除当前岛屿。
  */
 public class IslandDeleteCommand extends CompositeCommand {
 
@@ -36,7 +36,7 @@ public class IslandDeleteCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0 || !"confirm".equalsIgnoreCase(args[0])) {
-      player.sendMessage("§c请使用 §e/island delete confirm §c确认删除。");
+      player.sendMessage("§c请使用 §e/aubade delete confirm §c确认删除。");
       return true;
     }
     manager.deleteIsland(opt.get());

@@ -8,8 +8,12 @@ import java.util.logging.Logger;
 import org.bukkit.Server;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.Nullable;
+import xuanmo.arcartxsuite.api.bridge.ItemBridgeAPI;
+import xuanmo.arcartxsuite.api.bridge.PacketBridgeAPI;
+import xuanmo.arcartxsuite.api.currency.CurrencyBridgeAPI;
+import xuanmo.arcartxsuite.api.item.ItemSourceRegistry;
+import xuanmo.aubade.core.command.AubadeCommandRouter;
 import xuanmo.aubade.core.config.CoreConfig;
-import xuanmo.aubade.core.command.CommandManagerImpl;
 import xuanmo.aubade.core.island.IslandManagerImpl;
 import xuanmo.aubade.core.lifecycle.AddonLifecycleManager;
 import xuanmo.aubade.core.lifecycle.CoreLifecycleManager;
@@ -17,11 +21,6 @@ import xuanmo.aubade.core.player.PlayerManagerImpl;
 import xuanmo.aubade.core.storage.StorageManager;
 import xuanmo.aubade.core.sync.IslandSyncService;
 import xuanmo.aubade.core.ui.UiManager;
-import xuanmo.aubade.core.world.WorldManagerImpl;
-import xuanmo.arcartxsuite.api.bridge.ItemBridgeAPI;
-import xuanmo.arcartxsuite.api.bridge.PacketBridgeAPI;
-import xuanmo.arcartxsuite.api.currency.CurrencyBridgeAPI;
-import xuanmo.arcartxsuite.api.item.ItemSourceRegistry;
 
 public final class AubadeCore {
 
@@ -40,16 +39,29 @@ public final class AubadeCore {
   private CoreConfig coreConfig;
   private StorageManager storageManager;
   private AddonLifecycleManager addonLifecycleManager;
-  private CommandManagerImpl commandManager;
+  private AubadeCommandRouter commandManager;
   private IslandManagerImpl islandManager;
   private PlayerManagerImpl playerManager;
-  private WorldManagerImpl worldManager;
   private UiManager uiManager;
+  private xuanmo.arcartxsuite.api.storage.StorageManager hostStorage;
+  private xuanmo.aubade.core.home.HomeService homes;
+  private final java.util.List<org.bukkit.event.Listener> ownedListeners =
+      new java.util.ArrayList<>();
+  private final java.util.List<org.bukkit.scheduler.BukkitTask> ownedTasks =
+      new java.util.ArrayList<>();
+  private final java.util.List<java.util.concurrent.CompletableFuture<?>> ownedFutures =
+      new java.util.ArrayList<>();
+  private volatile boolean stopping;
   private @Nullable IslandSyncService islandSyncService;
 
-  public AubadeCore(JavaPlugin plugin, File dataFolder, ClassLoader resourceLoader,
-      @Nullable PacketBridgeAPI packetBridge, @Nullable CurrencyBridgeAPI currencyManager,
-      @Nullable ItemBridgeAPI itemStackBridge, @Nullable ItemSourceRegistry itemSourceRegistry) {
+  public AubadeCore(
+      JavaPlugin plugin,
+      File dataFolder,
+      ClassLoader resourceLoader,
+      @Nullable PacketBridgeAPI packetBridge,
+      @Nullable CurrencyBridgeAPI currencyManager,
+      @Nullable ItemBridgeAPI itemStackBridge,
+      @Nullable ItemSourceRegistry itemSourceRegistry) {
     this.plugin = plugin;
     this.logger = plugin.getLogger();
     this.dataFolder = dataFolder;
@@ -73,6 +85,94 @@ public final class AubadeCore {
 
   public JavaPlugin plugin() {
     return plugin;
+  }
+
+  public void hostStorage(xuanmo.arcartxsuite.api.storage.StorageManager storage) {
+    this.hostStorage = storage;
+  }
+
+  public xuanmo.arcartxsuite.api.storage.StorageManager hostStorage() {
+    return hostStorage;
+  }
+
+  public xuanmo.aubade.core.home.HomeService homes() {
+    return homes;
+  }
+
+  public void homes(xuanmo.aubade.core.home.HomeService service) {
+    homes = service;
+  }
+
+  public boolean stopping() {
+    return stopping;
+  }
+
+  public void registerListener(org.bukkit.event.Listener listener) {
+    ownedListeners.add(listener);
+    getServer().getPluginManager().registerEvents(listener, plugin);
+  }
+
+  public org.bukkit.scheduler.BukkitTask repeat(Runnable action, long delay, long period) {
+    var task =
+        getServer()
+            .getScheduler()
+            .runTaskTimer(
+                plugin,
+                () -> {
+                  if (!stopping) action.run();
+                },
+                delay,
+                period);
+    ownedTasks.add(task);
+    return task;
+  }
+
+  public void closeOwnedResources() {
+    stopping = true;
+    ownedTasks.forEach(org.bukkit.scheduler.BukkitTask::cancel);
+    ownedTasks.clear();
+    ownedFutures.forEach(
+        future ->
+            future.completeExceptionally(
+                new java.util.concurrent.CancellationException("Aubade 已关闭")));
+    ownedFutures.clear();
+    ownedListeners.forEach(org.bukkit.event.HandlerList::unregisterAll);
+    ownedListeners.clear();
+  }
+
+  public org.bukkit.scheduler.BukkitTask ownTask(
+      org.bukkit.scheduler.BukkitTask task, java.util.concurrent.CompletableFuture<?> future) {
+    ownedFutures.removeIf(java.util.concurrent.CompletableFuture::isDone);
+    ownedTasks.removeIf(org.bukkit.scheduler.BukkitTask::isCancelled);
+    ownedTasks.add(task);
+    ownedFutures.add(future);
+    return task;
+  }
+
+  public <T> java.util.concurrent.CompletableFuture<T> onMain(
+      java.util.function.Supplier<T> action) {
+    var result = new java.util.concurrent.CompletableFuture<T>();
+    Runnable task =
+        () -> {
+          if (stopping) {
+            result.completeExceptionally(
+                new java.util.concurrent.CancellationException("Aubade 已关闭"));
+            return;
+          }
+          try {
+            result.complete(action.get());
+          } catch (Exception e) {
+            result.completeExceptionally(e);
+          }
+        };
+    if (org.bukkit.Bukkit.isPrimaryThread()) task.run();
+    else
+      try {
+        getServer().getScheduler().runTask(plugin, task);
+      } catch (Exception e) {
+        result.completeExceptionally(e);
+      }
+    return result;
   }
 
   public Logger logger() {
@@ -131,11 +231,11 @@ public final class AubadeCore {
     this.addonLifecycleManager = addonLifecycleManager;
   }
 
-  public CommandManagerImpl commandManager() {
+  public AubadeCommandRouter commandManager() {
     return commandManager;
   }
 
-  public void commandManager(CommandManagerImpl commandManager) {
+  public void commandManager(AubadeCommandRouter commandManager) {
     this.commandManager = commandManager;
   }
 
@@ -153,14 +253,6 @@ public final class AubadeCore {
 
   public void playerManager(PlayerManagerImpl playerManager) {
     this.playerManager = playerManager;
-  }
-
-  public WorldManagerImpl worldManager() {
-    return worldManager;
-  }
-
-  public void worldManager(WorldManagerImpl worldManager) {
-    this.worldManager = worldManager;
   }
 
   public UiManager uiManager() {
@@ -235,7 +327,7 @@ public final class AubadeCore {
     return addonLifecycleManager();
   }
 
-  public CommandManagerImpl getCommandManager() {
+  public AubadeCommandRouter getCommandManager() {
     return commandManager();
   }
 
@@ -245,10 +337,6 @@ public final class AubadeCore {
 
   public PlayerManagerImpl getPlayerManager() {
     return playerManager();
-  }
-
-  public WorldManagerImpl getWorldManager() {
-    return worldManager();
   }
 
   public UiManager getUiManager() {

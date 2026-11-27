@@ -11,8 +11,8 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /island ban <玩家> — 禁止玩家进入岛屿。
- * /island unban <玩家> — 解除禁止。
+ * /aubade ban <玩家> — 禁止玩家进入岛屿。
+ * /aubade unban <玩家> — 解除禁止。
  */
 public class IslandBanCommand extends CompositeCommand {
 
@@ -34,7 +34,7 @@ public class IslandBanCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c请指定玩家名。用法: /island " + label + " <玩家>");
+      sender.sendMessage("§c请指定玩家名。用法: /aubade " + label + " <玩家>");
       return true;
     }
     Player player = (Player) sender;

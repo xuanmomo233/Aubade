@@ -8,7 +8,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /island accept — 接受岛屿邀请。
+ * /aubade accept — 接受岛屿邀请。
  */
 public class IslandAcceptCommand extends CompositeCommand {
 

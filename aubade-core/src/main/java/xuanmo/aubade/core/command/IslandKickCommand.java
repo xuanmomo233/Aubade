@@ -12,7 +12,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /island kick <player> — 踢出岛屿成员。
+ * /aubade kick <player> — 踢出岛屿成员。
  */
 public class IslandKickCommand extends CompositeCommand {
 
@@ -30,7 +30,7 @@ public class IslandKickCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c用法: /island kick <玩家>");
+      sender.sendMessage("§c用法: /aubade kick <玩家>");
       return true;
     }
     Player player = (Player) sender;

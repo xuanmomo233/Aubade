@@ -9,7 +9,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /isadmin setspawn — 设置全局出生点。
+ * /aubade admin setspawn — 设置全局出生点。
  */
 public class AdminSetSpawnCommand extends CompositeCommand {
 

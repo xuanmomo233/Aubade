@@ -5,8 +5,8 @@ import java.util.List;
 import java.util.Map;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
-import xuanmo.aubade.core.AubadeCore;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
+import xuanmo.aubade.core.AubadeCore;
 
 public class AdminUiPacketHandler extends BasePacketHandler {
 
@@ -18,12 +18,13 @@ public class AdminUiPacketHandler extends BasePacketHandler {
 
   @Override
   public boolean canHandle(String packetId) {
-    return packetId != null && packetId.startsWith(PREFIX);
+    return PREFIX.equals(packetId);
   }
 
   @Override
   protected void doHandle(Player player, String packetId, List<String> data) {
-    String action = packetId.substring(PREFIX.length());
+    if (!player.hasPermission("aubade.admin")) return;
+    String action = data.size() == 1 ? data.getFirst() : "";
     if ("refresh".equalsIgnoreCase(action)) {
       Map<String, Object> payload = new LinkedHashMap<>();
       payload.put("worlds", buildWorlds());
@@ -51,18 +52,22 @@ public class AdminUiPacketHandler extends BasePacketHandler {
 
   private Map<String, Map<String, Object>> buildPlayers() {
     Map<String, Map<String, Object>> result = new LinkedHashMap<>();
-    core.getServer().getOnlinePlayers().forEach(player -> {
-      Map<String, Object> entry = new LinkedHashMap<>();
-      entry.put("name", player.getName());
-      entry.put("uuid", player.getUniqueId().toString());
-      result.put(player.getUniqueId().toString(), entry);
-    });
+    core.getServer()
+        .getOnlinePlayers()
+        .forEach(
+            player -> {
+              Map<String, Object> entry = new LinkedHashMap<>();
+              entry.put("name", player.getName());
+              entry.put("uuid", player.getUniqueId().toString());
+              result.put(player.getUniqueId().toString(), entry);
+            });
     return result;
   }
 
   private Map<String, Map<String, Object>> buildIslands() {
     Map<String, Map<String, Object>> result = new LinkedHashMap<>();
-    var islandManager = core.getLifecycleManager() != null ? core.getLifecycleManager().getIslandManager() : null;
+    var islandManager =
+        core.getLifecycleManager() != null ? core.getLifecycleManager().getIslandManager() : null;
     if (islandManager == null) {
       return result;
     }
@@ -70,7 +75,6 @@ public class AdminUiPacketHandler extends BasePacketHandler {
       Map<String, Object> entry = new LinkedHashMap<>();
       entry.put("name", island.getName() != null ? island.getName() : "未命名");
       entry.put("owner", island.getOwner() != null ? island.getOwner().toString() : "");
-      entry.put("level", island.getLevel());
       entry.put("range", island.getProtectionRange());
       result.put(island.getUniqueId().toString(), entry);
     }

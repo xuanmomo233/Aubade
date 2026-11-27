@@ -9,9 +9,7 @@ import xuanmo.arcartxsuite.api.aubade.world.WorldManager;
 import xuanmo.arcartxsuite.api.aubade.world.WorldSettings;
 import xuanmo.aubade.game.skyblock.command.SkyBlockCommand;
 
-/**
- * 经典空岛游戏模式组件。
- */
+/** 经典空岛游戏模式组件。 */
 public class SkyBlockAddon implements GameModeAddon {
 
   private boolean enabled = false;
@@ -30,8 +28,7 @@ public class SkyBlockAddon implements GameModeAddon {
   }
 
   @Override
-  public void onLoad() {
-  }
+  public void onLoad() {}
 
   @Override
   public void onEnable() {
@@ -44,8 +41,7 @@ public class SkyBlockAddon implements GameModeAddon {
   }
 
   @Override
-  public void onReload() {
-  }
+  public void onReload() {}
 
   @Override
   public boolean isEnabled() {
@@ -69,19 +65,25 @@ public class SkyBlockAddon implements GameModeAddon {
 
   @Override
   public void registerWorlds(WorldManager worldManager) {
-    worldManager.createWorld(worldSettings);
+    // The pool creates worlds when an island needs a slot.
   }
 
   @Override
   public ChunkGenerator getOverworldGenerator() {
     return new ChunkGenerator() {
       @Override
-      public void generateNoise(org.bukkit.generator.WorldInfo worldInfo, java.util.Random random, int chunkX, int chunkZ, org.bukkit.generator.ChunkGenerator.ChunkData chunkData) {
+      public void generateNoise(
+          org.bukkit.generator.WorldInfo worldInfo,
+          java.util.Random random,
+          int chunkX,
+          int chunkZ,
+          org.bukkit.generator.ChunkGenerator.ChunkData chunkData) {
         // 虚空世界，不生成噪声
       }
 
       @Override
-      public org.bukkit.Location getFixedSpawnLocation(org.bukkit.World world, java.util.Random random) {
+      public org.bukkit.Location getFixedSpawnLocation(
+          org.bukkit.World world, java.util.Random random) {
         return new org.bukkit.Location(world, 0.5, 128, 0.5);
       }
     };

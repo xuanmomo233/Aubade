@@ -54,6 +54,11 @@ public class BlueprintGeneratorAddon extends AbstractExtensionAddon {
     return registry;
   }
 
+  @Override
+  public void onReload() {
+    if (registry != null) registry.loadAll();
+  }
+
   private void releaseDefaultBlueprints() {
     File dir = registry.getBlueprintsDir();
     File example = new File(dir, "example_tree.yml");

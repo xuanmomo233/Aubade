@@ -17,20 +17,23 @@ import org.junit.jupiter.api.io.TempDir;
 
 class CoreConfigTest {
 
-  @TempDir
-  Path tempDir;
+  @TempDir Path tempDir;
 
   @Test
   void persistsGlobalSpawnCoordinates() throws Exception {
     Path configFile = tempDir.resolve("config.yml");
-    Files.writeString(configFile, """
+    Files.writeString(
+        configFile,
+        """
         storage:
           type: sqlite
         general:
           default-gamemode: skyblock
-        """, StandardCharsets.UTF_8);
+        """,
+        StandardCharsets.UTF_8);
 
-    CoreConfig config = new CoreConfig(configFile.toFile(), java.util.logging.Logger.getLogger("test"));
+    CoreConfig config =
+        new CoreConfig(configFile.toFile(), java.util.logging.Logger.getLogger("test"));
     config.load();
     config.setGlobalSpawn(new Location(world("spawn_world"), 123.5, 64.0, -45.25, 90.0f, 30.0f));
     config.save();
@@ -47,7 +50,9 @@ class CoreConfigTest {
   @Test
   void loadsDefaultValuesFromYaml() throws Exception {
     Path configFile = tempDir.resolve("config.yml");
-    Files.writeString(configFile, """
+    Files.writeString(
+        configFile,
+        """
         storage:
           type: mysql
           mysql:
@@ -60,29 +65,32 @@ class CoreConfigTest {
           table-prefix: test_
         general:
           default-gamemode: skyblock
-          max-islands-per-player: 7
           debug: true
-        """, StandardCharsets.UTF_8);
+        """,
+        StandardCharsets.UTF_8);
 
-    CoreConfig config = new CoreConfig(configFile.toFile(), java.util.logging.Logger.getLogger("test"));
+    CoreConfig config =
+        new CoreConfig(configFile.toFile(), java.util.logging.Logger.getLogger("test"));
     config.load();
 
     assertEquals("mysql", config.getStorageType());
     assertNotNull(config.getStorageDescriptor());
-    assertEquals(7, config.getMaxIslandsPerPlayer());
     assertEquals(true, config.isDebug());
   }
 
   private static World world(String name) {
-    InvocationHandler handler = (Object proxy, Method method, Object[] args) -> {
-      return switch (method.getName()) {
-        case "getName" -> name;
-        case "toString" -> "World[" + name + "]";
-        case "hashCode" -> name.hashCode();
-        case "equals" -> proxy == args[0];
-        default -> throw new UnsupportedOperationException("未实现的 World 方法: " + method.getName());
-      };
-    };
-    return (World) Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[] {World.class}, handler);
+    InvocationHandler handler =
+        (Object proxy, Method method, Object[] args) -> {
+          return switch (method.getName()) {
+            case "getName" -> name;
+            case "toString" -> "World[" + name + "]";
+            case "hashCode" -> name.hashCode();
+            case "equals" -> proxy == args[0];
+            default ->
+                throw new UnsupportedOperationException("未实现的 World 方法: " + method.getName());
+          };
+        };
+    return (World)
+        Proxy.newProxyInstance(World.class.getClassLoader(), new Class<?>[] {World.class}, handler);
   }
 }

@@ -9,7 +9,6 @@ import be.seeseemelk.mockbukkit.ServerMock;
 import be.seeseemelk.mockbukkit.WorldMock;
 import be.seeseemelk.mockbukkit.entity.PlayerMock;
 import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -33,12 +32,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import xuanmo.aubade.core.AubadeCore;
-import xuanmo.aubade.core.config.CoreConfig;
-import xuanmo.aubade.core.island.IslandFactory;
-import xuanmo.aubade.core.island.IslandGrid;
-import xuanmo.aubade.core.island.IslandManagerImpl;
-import xuanmo.aubade.core.storage.JdbcIslandRepository;
 import xuanmo.arcartxsuite.api.aubade.addon.GameModeAddon;
 import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.arcartxsuite.api.aubade.island.IslandMember;
@@ -47,6 +40,11 @@ import xuanmo.arcartxsuite.api.crossserver.CrossServerAPI;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerChannel;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerChannelConfig;
 import xuanmo.arcartxsuite.api.crossserver.CrossServerDelivery;
+import xuanmo.aubade.core.AubadeCore;
+import xuanmo.aubade.core.config.CoreConfig;
+import xuanmo.aubade.core.island.IslandGrid;
+import xuanmo.aubade.core.island.IslandManagerImpl;
+import xuanmo.aubade.core.storage.JdbcIslandRepository;
 
 class IslandCrossServerSyncMockBukkitTest {
 
@@ -75,13 +73,15 @@ class IslandCrossServerSyncMockBukkitTest {
     PlayerMock owner = server.addPlayer("owner");
     Island island = createIsland(owner.getUniqueId(), "original");
     sharedRepository.save(island);
-    assertEquals("original", nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
+    assertEquals(
+        "original", nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
 
     island.setName("renamed");
     nodeA.manager.saveIsland(island);
 
     assertEquals(1, bus.publishCount());
-    assertEquals("renamed", nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
+    assertEquals(
+        "renamed", nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
     assertTrue(nodeB.manager.getIslandByOwner(owner.getUniqueId()).isPresent());
   }
 
@@ -114,7 +114,9 @@ class IslandCrossServerSyncMockBukkitTest {
     nodeA.manager.saveIsland(island);
 
     assertEquals(1, bus.publishCount());
-    assertEquals("loop-check-updated", nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
+    assertEquals(
+        "loop-check-updated",
+        nodeB.manager.getIslandById(island.getUniqueId()).orElseThrow().getName());
   }
 
   @Test
@@ -129,14 +131,20 @@ class IslandCrossServerSyncMockBukkitTest {
   }
 
   private NodeContext createNode(String nodeId) throws Exception {
-    Path nodeDir = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir")).resolve("aubade-sync-" + nodeId));
+    Path nodeDir =
+        Files.createDirectories(
+            Path.of(System.getProperty("java.io.tmpdir")).resolve("aubade-sync-" + nodeId));
     JavaPlugin plugin = MockBukkit.createMockPlugin();
-    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
+    AubadeCore core =
+        new AubadeCore(
+            plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = createConfig(nodeDir, true);
     core.coreConfig(config);
-    IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(200), sharedRepository);
+    IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(), sharedRepository);
     core.islandManager(manager);
-    CrossServerIslandSyncService syncService = new CrossServerIslandSyncService(core, new FakeCrossServerAPI(nodeId), config.getSyncChannel());
+    CrossServerIslandSyncService syncService =
+        new CrossServerIslandSyncService(
+            core, new FakeCrossServerAPI(nodeId), config.getSyncChannel());
     core.islandSyncService(syncService);
     manager.setIslandSyncService(syncService);
     syncService.start();
@@ -144,12 +152,17 @@ class IslandCrossServerSyncMockBukkitTest {
   }
 
   private NodeContext createDisabledNode(String nodeId) throws Exception {
-    Path nodeDir = Files.createDirectories(Path.of(System.getProperty("java.io.tmpdir")).resolve("aubade-sync-disabled-" + nodeId));
+    Path nodeDir =
+        Files.createDirectories(
+            Path.of(System.getProperty("java.io.tmpdir"))
+                .resolve("aubade-sync-disabled-" + nodeId));
     JavaPlugin plugin = MockBukkit.createMockPlugin();
-    AubadeCore core = new AubadeCore(plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
+    AubadeCore core =
+        new AubadeCore(
+            plugin, nodeDir.toFile(), plugin.getClass().getClassLoader(), null, null, null, null);
     CoreConfig config = createConfig(nodeDir, false);
     core.coreConfig(config);
-    IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(200), sharedRepository);
+    IslandManagerImpl manager = new IslandManagerImpl(core, new IslandGrid(), sharedRepository);
     core.islandManager(manager);
     DisabledIslandSyncService disabled = DisabledIslandSyncService.INSTANCE;
     core.islandSyncService(disabled);
@@ -170,8 +183,16 @@ class IslandCrossServerSyncMockBukkitTest {
   }
 
   private Island createIsland(UUID owner, String name) {
-    IslandFactory factory = new IslandFactory(new IslandGrid(200));
-    Island island = factory.create(owner, world, mockGameMode());
+    var islandWorld = world;
+    Island island =
+        new Island(
+            UUID.randomUUID(),
+            owner,
+            new org.bukkit.Location(islandWorld, 0, 128, 0),
+            50,
+            200,
+            islandWorld,
+            mockGameMode());
     island.setName(name);
     island.getMembers().put(owner, new IslandMember(owner, Role.OWNER));
     return island;
@@ -179,21 +200,23 @@ class IslandCrossServerSyncMockBukkitTest {
 
   private static GameModeAddon mockGameMode() {
     InvocationHandler worldSettingsHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getDefaultProtectionRange" -> 50;
-          case "getMaxIslandSize" -> 200;
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getDefaultProtectionRange" -> 50;
+              case "getMaxIslandSize" -> 200;
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     InvocationHandler gameModeHandler =
-        (proxy, method, args) -> switch (method.getName()) {
-          case "getWorldSettings" ->
-              Proxy.newProxyInstance(
-                  IslandCrossServerSyncMockBukkitTest.class.getClassLoader(),
-                  new Class<?>[] {method.getReturnType()},
-                  worldSettingsHandler);
-          case "getId" -> "skyblock";
-          default -> method.getReturnType().isPrimitive() ? 0 : null;
-        };
+        (proxy, method, args) ->
+            switch (method.getName()) {
+              case "getWorldSettings" ->
+                  Proxy.newProxyInstance(
+                      IslandCrossServerSyncMockBukkitTest.class.getClassLoader(),
+                      new Class<?>[] {method.getReturnType()},
+                      worldSettingsHandler);
+              case "getId" -> "skyblock";
+              default -> method.getReturnType().isPrimitive() ? 0 : null;
+            };
     return (GameModeAddon)
         Proxy.newProxyInstance(
             IslandCrossServerSyncMockBukkitTest.class.getClassLoader(),
@@ -229,12 +252,10 @@ class IslandCrossServerSyncMockBukkitTest {
       }
 
       @Override
-      public void setLogWriter(java.io.PrintWriter out) {
-      }
+      public void setLogWriter(java.io.PrintWriter out) {}
 
       @Override
-      public void setLoginTimeout(int seconds) {
-      }
+      public void setLoginTimeout(int seconds) {}
 
       @Override
       public int getLoginTimeout() {
@@ -254,7 +275,11 @@ class IslandCrossServerSyncMockBukkitTest {
     private final IslandSyncService syncService;
     private final JavaPlugin plugin;
 
-    private NodeContext(AubadeCore core, IslandManagerImpl manager, IslandSyncService syncService, JavaPlugin plugin) {
+    private NodeContext(
+        AubadeCore core,
+        IslandManagerImpl manager,
+        IslandSyncService syncService,
+        JavaPlugin plugin) {
       this.core = core;
       this.manager = manager;
       this.syncService = syncService;
@@ -297,14 +322,15 @@ class IslandCrossServerSyncMockBukkitTest {
 
     private Island copy(Island island) {
       org.bukkit.Location center = island.getCenter() == null ? null : island.getCenter().clone();
-      Island copy = new Island(
-          island.getUniqueId(),
-          island.getOwner(),
-          center,
-          island.getProtectionRange(),
-          island.getRange(),
-          island.getWorld(),
-          null);
+      Island copy =
+          new Island(
+              island.getUniqueId(),
+              island.getOwner(),
+              center,
+              island.getProtectionRange(),
+              island.getRange(),
+              island.getWorld(),
+              null);
       copy.setName(island.getName());
       copy.setDescription(island.getDescription());
       copy.getMembers().putAll(island.getMembers());
@@ -326,8 +352,27 @@ class IslandCrossServerSyncMockBukkitTest {
     }
 
     @Override
-    public CrossServerChannel openChannel(String channel, CrossServerChannelConfig config, Consumer<CrossServerDelivery> consumer) {
+    public CrossServerChannel openChannel(
+        String channel, CrossServerChannelConfig config, Consumer<CrossServerDelivery> consumer) {
       return bus.open(channel, nodeId, consumer);
+    }
+
+    @Override
+    public CrossServerChannel openChannelAdmitting(
+        String channel,
+        CrossServerChannelConfig config,
+        java.util.function.Predicate<CrossServerDelivery> admit) {
+      return bus.open(channel, nodeId, delivery -> admit.test(delivery));
+    }
+
+    @Override
+    public CrossServerChannel openChannelCompleting(
+        String channel,
+        CrossServerChannelConfig config,
+        java.util.function.Function<
+                CrossServerDelivery, java.util.concurrent.CompletionStage<Boolean>>
+            admit) {
+      return bus.open(channel, nodeId, delivery -> admit.apply(delivery));
     }
   }
 
@@ -335,7 +380,8 @@ class IslandCrossServerSyncMockBukkitTest {
     private final Map<String, List<FakeSubscription>> subscriptions = new HashMap<>();
     private final List<String> publishedPayloads = new CopyOnWriteArrayList<>();
 
-    private CrossServerChannel open(String channel, String nodeId, Consumer<CrossServerDelivery> consumer) {
+    private CrossServerChannel open(
+        String channel, String nodeId, Consumer<CrossServerDelivery> consumer) {
       FakeSubscription subscription = new FakeSubscription(channel, nodeId, consumer);
       subscriptions.computeIfAbsent(channel, key -> new ArrayList<>()).add(subscription);
       return new FakeChannel(subscription);
@@ -351,7 +397,14 @@ class IslandCrossServerSyncMockBukkitTest {
         if (!subscription.active) {
           continue;
         }
-        subscription.consumer.accept(new CrossServerDelivery(channel, nodeId, UUID.randomUUID().toString(), payload));
+        subscription.consumer.accept(
+            new CrossServerDelivery(
+                channel,
+                nodeId,
+                UUID.randomUUID().toString(),
+                payload,
+                true,
+                System.currentTimeMillis()));
       }
     }
 
@@ -365,7 +418,8 @@ class IslandCrossServerSyncMockBukkitTest {
       private final Consumer<CrossServerDelivery> consumer;
       private boolean active = true;
 
-      private FakeSubscription(String channel, String nodeId, Consumer<CrossServerDelivery> consumer) {
+      private FakeSubscription(
+          String channel, String nodeId, Consumer<CrossServerDelivery> consumer) {
         this.channel = channel;
         this.nodeId = nodeId;
         this.consumer = consumer;
@@ -395,6 +449,22 @@ class IslandCrossServerSyncMockBukkitTest {
           return;
         }
         bus.publish(subscription.channel, subscription.nodeId, message);
+      }
+
+      @Override
+      public java.util.concurrent.CompletionStage<Boolean> publishDurably(String message) {
+        publish(message);
+        return java.util.concurrent.CompletableFuture.completedFuture(true);
+      }
+
+      @Override
+      public java.util.concurrent.CompletionStage<Boolean> publishWithReceipt(String message) {
+        return publishDurably(message);
+      }
+
+      @Override
+      public boolean requiresSharedStateCatchUp() {
+        return false;
       }
 
       @Override

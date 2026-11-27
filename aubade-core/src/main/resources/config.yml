@@ -3,10 +3,6 @@
 
 # 常规设置
 general:
-  # 默认游戏模式（玩家首次创建岛屿时使用的模式）
-  default-gamemode: skyblock
-  # 每位玩家最多拥有的岛屿数量
-  max-islands-per-player: 1
   # 调试模式（开启后会输出更多日志）
   debug: false
 
@@ -22,13 +18,40 @@ storage:
     username: root
     password: ""
 
-# 世界设置
+# 空岛以 512 格区域文件为单位存档，世界与槽位按需分配。
 world:
-  # 岛屿中心到下一个岛屿的间距（格）
-  island-spacing: 200
-  # 默认保护范围（半径）
-  default-protection-range: 50
-  # 最大岛屿范围（半径）
-  max-range: 200
-  # 海平面高度
-  sea-level: 0
+  pool:
+    world-prefix: aubade_island_
+    islands-per-world: 16
+    slot-size: 1024
+    simulation-distance: 10
+    max-worlds: 16
+    unload-delay-seconds: 300
+    sweep-interval-seconds: 20
+
+island:
+  currency: money
+  create-price: 0
+  tiers:
+    - level: 0
+      name: 初始空岛
+      radius: 96
+      upgrade-price: 0
+    - level: 1
+      name: 中型空岛
+      radius: 192
+      upgrade-price: 5000
+    - level: 2
+      name: 大型空岛
+      radius: 336
+      upgrade-price: 20000
+  teleport:
+    warmup-seconds: 3
+    cooldown-seconds: 60
+    interrupt-on-move: true
+    interrupt-on-damage: true
+  cross-server:
+    # 独立版使用单服世界池。
+    enabled: false
+    # 必须与代理的子服名一致，不能填 AXS 节点显示名称。
+    server-name: ""

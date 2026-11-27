@@ -10,9 +10,7 @@ import xuanmo.arcartxsuite.api.aubade.island.Island;
 import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
-/**
- * /island info [玩家] — 查看岛屿信息。
- */
+/** /aubade info [玩家] — 查看岛屿信息。 */
 public class IslandInfoCommand extends CompositeCommand {
 
   private final AubadeCore core;
@@ -57,8 +55,6 @@ public class IslandInfoCommand extends CompositeCommand {
     player.sendMessage("§e岛主: §f" + Bukkit.getOfflinePlayer(island.getOwner()).getName());
     player.sendMessage("§e成员数: §f" + island.getMembers().size());
     player.sendMessage("§e保护范围: §f" + island.getProtectionRange() + " 格");
-    player.sendMessage("§e等级: §f" + island.getLevel());
-    player.sendMessage("§e银行余额: §f" + island.getBankBalance());
     player.sendMessage("§e锁岛: §f" + (island.isLocked() ? "是" : "否"));
     player.sendMessage("§6==============================");
     return true;
@@ -69,4 +65,3 @@ public class IslandInfoCommand extends CompositeCommand {
     return List.of();
   }
 }
-

@@ -14,9 +14,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 import xuanmo.aubade.core.island.IslandManagerImpl;
 
-/**
- * /isadmin info <玩家> — 查看指定玩家的岛屿信息。
- */
+/** /aubade admin info <玩家> — 查看指定玩家的岛屿信息。 */
 public class AdminInfoCommand extends CompositeCommand {
 
   private final AubadeCore core;
@@ -33,10 +31,11 @@ public class AdminInfoCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c用法: /isadmin info <玩家>");
+      sender.sendMessage("§c用法: /aubade admin info <玩家>");
       return true;
     }
-    IslandManagerImpl manager = core.getLifecycleManager() != null ? core.getLifecycleManager().getIslandManager() : null;
+    IslandManagerImpl manager =
+        core.getLifecycleManager() != null ? core.getLifecycleManager().getIslandManager() : null;
     if (manager == null) {
       sender.sendMessage("§c当前没有可用的岛屿管理器。");
       return true;
@@ -58,8 +57,6 @@ public class AdminInfoCommand extends CompositeCommand {
     sender.sendMessage("§e成员数: §f" + island.getMembers().size());
     sender.sendMessage("§e中心: §f" + formatLocation(center));
     sender.sendMessage("§e保护范围: §f" + island.getProtectionRange() + " 格");
-    sender.sendMessage("§e等级: §f" + island.getLevel());
-    sender.sendMessage("§e银行余额: §f" + island.getBankBalance());
     sender.sendMessage("§e锁岛: §f" + (island.isLocked() ? "是" : "否"));
     sender.sendMessage("§6==============================");
     return true;
@@ -83,7 +80,8 @@ public class AdminInfoCommand extends CompositeCommand {
     if (location == null || location.getWorld() == null) {
       return "未知";
     }
-    return location.getWorld().getName() + " "
+    return location.getWorld().getName()
+        + " "
         + String.format("%.1f, %.1f, %.1f", location.getX(), location.getY(), location.getZ());
   }
 }

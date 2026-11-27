@@ -1,38 +1,9 @@
-# 生命周期架构
+# 空岛生命周期
 
-## 启动流程
+模块启动时读取配置和空岛索引，并根据台账处理上次未归档的池世界。进入空岛时才加载池世界。
 
-```
-AubadePlugin.onEnable()
-  └─ CoreLifecycleManager.onEnable()
-       ├─ 加载配置 (CoreConfig)
-       ├─ 初始化数据库 (StorageManager)
-       ├─ 初始化 AddonLifecycleManager
-       ├─ 注册功能组件 (Level, Teams, Bank...)
-       ├─ 注册扩展组件 (IslandFly, Chat, Upgrades...)
-       ├─ 启用所有组件
-       ├─ 注册 PAPI 占位符
-       └─ 注册 AXS 能力
-```
+创建空岛时，世界池先预留槽位。模块放置蓝图，确认安全出生点并保存世界后，再发布该槽位和空岛记录。
 
-## 组件生命周期
+已有空岛进入时，根据 UUID 查找归档，恢复对应区块、实体及 POI 数据。换槽时按区域坐标差平移。出生点和传送点按当前槽位中心重新计算。
 
-每个组件经历以下阶段：
-
-1. **Load** — 类加载、配置读取
-2. **Enable** — 注册监听器、初始化数据
-3. **Reload** — 重载配置（不重启插件）
-4. **Disable** — 注销监听器、保存数据、清理资源
-
-## 依赖解析
-
-组件可通过 `AddonDescriptor` 声明依赖关系：
-
-```java
-AddonDescriptor.builder("bank")
-    .depends(List.of("teams"))      // 硬依赖
-    .softDepends(List.of("level"))  // 软依赖
-    .build();
-```
-
-`DependencyResolver` 在启用前进行拓扑排序，确保依赖组件先启用。
+池世界无人达到卸载时间后，模块先卸载，再生成并校验新快照。所有空岛快照及台账更新成功后，模块才能清理运行目录。

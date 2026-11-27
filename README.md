@@ -1,97 +1,23 @@
-# Aubade — 岛屿游戏生态平台
+# Aubade 空岛家园
 
-> **Aubade** 是一个面向 Minecraft 服务器的岛屿游戏插件框架，支持多种空岛玩法模式、丰富的功能组件和深度 ArcartX UI 集成。
+Aubade 是运行于 **Java 21 和 Paper** 的独立空岛家园插件。每位玩家可创建一个空岛。玩家进入时，插件将空岛放入世界池的空闲槽位。整个池世界无人达到回收时间后，插件卸载世界并按空岛 UUID 归档。
 
-## 特性
+- 使用 Aubade 的 YAML / JSON 蓝图开局。安装 WorldEdit 后也可选用 `.schem`。
+- 支持成员、协管、邀请、封禁、公开参观、出生点和传送点。
+- SQLite 或 MySQL 由 Aubade 自己管理。ArcartX 提供玩家面板，基础操作也可通过命令完成。付费扩建使用 Vault 经济服务。
 
-- **多模式支持**：经典空岛、OneBlock、SkyGrid 等多种岛屿玩法
-- **26 个内置组件**：7 个核心功能 + 19 个扩展组件，开箱即用
-- **自定义蓝图**：JSON/YAML 格式蓝图，轻松定制岛屿初始地形
-- **ArcartX 深度集成**：完整 UI 面板、PAPI 占位符、AXS 能力接口
-- **高性能设计**：三级缓存、异步操作、HikariCP 数据库连接池
-- **灵活配置**：SQLite 默认 + MySQL 可选，支持配置诊断自动修复
+编译时将 ArcartX 2.10.100 和 Vault API 放在 `aubade-core/libs/ArcartX-2.10.100.jar` 与 `aubade-core/libs/Vault.jar`。执行 `./gradlew :aubade-core:build`，将 `aubade-core/build/libs/` 内 Aubade JAR 放入服务器 `plugins/`。
 
-## 快速开始
+GitHub Actions 通过 `AUBADE_ARCARTX_JAR_URL` 和 `AUBADE_VAULT_JAR_URL` 获取这两个编译依赖。请在仓库 Secrets 中配置构建环境可访问的 HTTPS 地址。
 
-### 环境要求
-
-- **Java 21**
-- **Paper 1.20.1+**（运行时反射适配高版本）
-- **依赖插件**：ArcartX（必需）、Vault、PlaceholderAPI、ArcartXSuite（可选）
-
-### 安装
-
-1. 从 CI Release 下载 `Aubade-<version>.jar`，或本地执行 `./gradlew build` 后取 `aubade-core/build/libs/Aubade-<version>.jar`
-2. 将 JAR 放入 `plugins/ArcartXSuite/modules/`
-3. 在 `plugins/ArcartXSuite/config.yml` 的 `modules:` 下加入：
-
-   ```yml
-   aubade:
-     enabled: true
-   ```
-
-4. 重启服务器，或使用 AXS 的模块热加载流程
-5. AXS 模块使用 `module.yml`，不需要 `plugin.yml`；也不需要 cloud 的 `qq/apiKey/server-code` 或签名公钥配置
-
-### 玩家命令
-
-```
-/island create [蓝图]  — 创建新岛屿
-/island home           — 返回岛屿
-/island sethome        — 设置岛屿出生点
-/island invite <玩家>   — 邀请玩家
-/island accept         — 接受邀请
-/island kick <玩家>     — 踢出成员
-/island leave          — 离开岛屿
-/island info           — 查看岛屿信息
-/island top            — 排行榜
+```text
+/aubade create default
+/aubade home
+/aubade gui
+/aubade list
+/aubade upgrade
 ```
 
-### 管理员命令
-
-```
-/isadmin reload        — 重载配置
-/isadmin purge         — 清理无效数据
-/isadmin info <玩家>    — 查看岛屿详情
-/isadmin delete <玩家>   — 强制删除岛屿
-```
-
-## 蓝图自定义
-
-在 `plugins/Aubade/blueprints/` 目录放置 YAML 蓝图文件即可自定义岛屿初始地形：
-
-```yaml
-id: my_island
-name: "我的岛屿"
-description: "自定义开局"
-icon: DIAMOND_BLOCK
-blocks:
-  - { x: 0, y: 0, z: 0, material: DIAMOND_BLOCK }
-  - { x: 1, y: 0, z: 0, material: GOLD_BLOCK }
-```
-
-## 架构
-
-```
-Aubade/
-├── aubade-core/         # 核心实现（生命周期、数据库、命令、UI）
-└── aubade-game-skyblock/ # 经典空岛游戏模式
-```
-
-共享契约现由 `ArcartXSuite/axs-api` 提供，Aubade 仓内不再保留独立的 `aubade-api` 模块。
-
-## 构建
-
-```bash
-./gradlew build
-```
-
-产物位于 `aubade-core/build/libs/Aubade-<version>-all.jar`。
-
-## 开源协议
+独立版从 `plugins/Aubade` 读取配置，用单服世界池验证创建、进出、保护和归档。其他插件可从 Bukkit 服务注册表获取 `xuanmo.aubade.api.IslandAccess`，在主线程查询已挂载岛屿的 UUID、岛主、当前世界、岛心和可用边界。炉律据此检查布置权限，按相对岛心坐标恢复布局。`:aubade-core:apiJar` 产出供其他插件编译使用的 API JAR。服务器安装同版本的 Aubade 插件 JAR。
 
 [GPL-3.0](LICENSE)
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request！详见 [CONTRIBUTING.md](CONTRIBUTING.md)。

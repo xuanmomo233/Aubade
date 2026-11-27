@@ -11,7 +11,7 @@ import xuanmo.arcartxsuite.api.aubade.permission.Permission;
 import xuanmo.aubade.core.AubadeCore;
 
 /**
- * /island invite <player> — 邀请玩家加入岛屿。
+ * /aubade invite <player> — 邀请玩家加入岛屿。
  */
 public class IslandInviteCommand extends CompositeCommand {
 
@@ -33,7 +33,7 @@ public class IslandInviteCommand extends CompositeCommand {
       return true;
     }
     if (args.length == 0) {
-      sender.sendMessage("§c用法: /island invite <玩家>");
+      sender.sendMessage("§c用法: /aubade invite <玩家>");
       return true;
     }
     Player target = Bukkit.getPlayer(args[0]);

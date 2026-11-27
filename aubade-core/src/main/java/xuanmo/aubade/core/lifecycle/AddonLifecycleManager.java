@@ -56,10 +56,10 @@ public class AddonLifecycleManager {
     addons.put(descriptor.id(), addon);
     if (addon instanceof GameModeAddon gm) {
       gameModes.put(gm.getGameModeId(), gm);
-    } else if (addon instanceof FeatureAddon feat) {
-      features.put(feat.getFeatureId(), feat);
     } else if (addon instanceof ExtensionAddon ext) {
       extensions.put(ext.getExtensionId(), ext);
+    } else if (addon instanceof FeatureAddon feat) {
+      features.put(feat.getFeatureId(), feat);
     }
   }
 
@@ -70,7 +70,6 @@ public class AddonLifecycleManager {
         addon.onLoad();
         addon.onEnable();
         if (addon instanceof GameModeAddon gameModeAddon) {
-          gameModeAddon.registerWorlds(core.getWorldManager());
           gameModeAddon.registerCommands(core.getCommandManager());
         }
         logger.info("[component] enabled: " + addon.descriptor().id());
@@ -130,4 +129,3 @@ public class AddonLifecycleManager {
     return Collections.unmodifiableCollection(extensions.values());
   }
 }
-

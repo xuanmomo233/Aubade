@@ -1,0 +1,223 @@
+# Aubade 家园控制面板
+ui:
+  hide: true
+  escClose: true
+  closeDied: true
+  action:
+    create: |-
+      var.name = '正在加载...'
+      var.tier = ''
+      var.radius = 0
+      var.public = false
+      var.price = ''
+      var.currency = ''
+  packetHandler:
+    init: |-
+      var.name = packet['name']
+      var.tier = packet['tier']
+      var.radius = packet['radius']
+      var.public = packet['public']
+      var.price = packet['upgradePrice']
+      var.currency = packet['currency']
+    update: |-
+      var.public = packet['public']
+
+controls:
+  主面板:
+    type: Texture
+    attribute:
+      x: 100
+      y: 70
+      width: 440
+      height: 530
+      normal: ~45,45,55,240
+      radius: 8
+  标题:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 220
+      y: 18
+      center: true
+      fontSize: 36
+      texts: var.name
+  信息:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 66
+      fontSize: 28
+      texts:
+        - "'&7档位：&f' + var.tier + '  &7半径：&f' + var.radius"
+        - "var.public ? '&a公开参观' : '&e私密空岛'"
+  回家按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 120
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'home')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f返回空岛'
+  设置出生点按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 170
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'sethome')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f将脚下设为出生点'
+  成员按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 220
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'members')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f成员管理'
+  公开按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 270
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'public')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f开放参观'
+  私密按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 320
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'private')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f设为私密'
+  升级按钮:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 370
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('AUBADE_HOME', 'upgrade')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f扩建空岛'
+  名称与转让:
+    type: Texture
+    parent: 主面板
+    attribute:
+      x: 30
+      y: 465
+      width: 380
+      height: 38
+      normal: ~60,95,125,230
+      radius: 4
+    action:
+      click: |-
+        Packet.send('SKYDREAM_SETTINGS', 'open')
+    children:
+      文字:
+        type: Text
+        attribute:
+          x: 190
+          y: 6
+          center: true
+          through: true
+          fontSize: 28
+          texts: '~&f名称与转让'
+  升级费用:
+    type: Text
+    parent: 主面板
+    attribute:
+      x: 220
+      y: 430
+      center: true
+      fontSize: 22
+      texts: "'&7下一档费用：' + var.price + ' ' + var.currency"

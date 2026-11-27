@@ -1,0 +1,35 @@
+name: Aubade
+main: xuanmo.aubade.core.AubadePlugin
+version: '${version}'
+api-version: '1.20'
+softdepend: [ArcartX, PlaceholderAPI, Vault, WorldEdit]
+commands:
+  aubade:
+    description: 空岛家园
+    usage: /aubade help
+permissions:
+  aubade.player:
+    default: true
+    children:
+      aubade.player.create: true
+      aubade.player.delete: true
+      aubade.player.home: true
+      aubade.player.sethome: true
+      aubade.player.invite: true
+      aubade.player.accept: true
+      aubade.player.kick: true
+      aubade.player.leave: true
+      aubade.player.info: true
+      aubade.player.trust: true
+      aubade.player.untrust: true
+      aubade.player.ban: true
+      aubade.player.unban: true
+      aubade.player.settings: true
+      aubade.player.warp: true
+  aubade.admin:
+    default: op
+    children:
+      aubade.admin.reload: true
+      aubade.admin.info: true
+      aubade.admin.delete: true
+      aubade.admin.settings: true
